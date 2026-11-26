@@ -67,7 +67,8 @@ document.addEventListener('DOMContentLoaded', () => {
     })();
 
     // ── 설정 ─────────────────────────────────────────────────
-    let viewMode         = localStorage.getItem('typing_view_mode') || 'double';
+    // 폰(좁은 화면)은 처음 열 때 단면 보기 — 양면은 375px 폭에서 한 줄이 몇 글자밖에 안 된다
+    let viewMode         = localStorage.getItem('typing_view_mode') || (window.innerWidth < 900 ? 'single' : 'double');
     let maxLineLength    = viewMode === 'double' ? 40 : 80;
     let sentencesPerPage = viewMode === 'double' ? 10 : 7;
     // 현재 화면의 첫 블럭 인덱스. 빈칸 채우기로 화면마다 블럭 수가 달라지므로
