@@ -181,8 +181,15 @@ document.addEventListener('DOMContentLoaded', () => {
     // 폰(마우스 없음): 상단 메뉴는 hover 로 열리지 않으므로 위쪽 막대를 누르면 열고 닫는다. 본문을 누르면 닫는다.
     if (matchMedia('(hover: none)').matches) {
         const hw = document.querySelector('.header-wrap');
-        document.querySelector('.top-bar')?.addEventListener('click', () => hw?.classList.toggle('show'));
-        practiceArea.addEventListener('click', () => hw?.classList.remove('show'));
+        const mb = document.getElementById('mobileMenuBtn');
+        const setMenu = open => { hw?.classList.toggle('show', open); if (mb) mb.textContent = open ? '닫기' : '메뉴'; };
+        document.querySelector('.top-bar')?.addEventListener('click', () => setMenu(!hw?.classList.contains('show')));
+        practiceArea.addEventListener('click', () => setMenu(false));
+        // 메뉴에서 동작 버튼을 고르면 메뉴를 닫는다 (설정 버튼은 하위 메뉴를 여는 것이라 제외)
+        hw?.addEventListener('click', e => {
+            const b = e.target.closest('label.btn, button');
+            if (b && b.id !== 'settingsBtn') setMenu(false);
+        });
     }
     document.getElementById('optimizeBtn')?.addEventListener('click', () => optimizeScreen());
 

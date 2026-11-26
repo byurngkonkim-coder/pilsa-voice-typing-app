@@ -9,7 +9,7 @@
     <link rel="icon" href="assets/icons/icon-192.png">
     <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
     <!-- ?v= 는 캐시 무효화용 — 파일을 고친 뒤 이 숫자를 올리면 새로고침만으로 반영된다 -->
-    <link rel="stylesheet" href="style.css?v=20261127b">
+    <link rel="stylesheet" href="style.css?v=20261127c">
     <!-- UI 글꼴(도구모음·모달) — Windows 에서 맑은 고딕 대신 Pretendard. 본문 타이핑 폰트와는 별개 -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
     <!-- 폰트 CDN (선택 시 동적 로드 — 기본은 서울한강 로컬) -->
@@ -48,6 +48,7 @@
             <span id="cycleCount" style="display:none" title="이 파일을 처음부터 끝까지 완독한 누적 횟수입니다."></span>
             <!-- 우측 가장자리 고정 — 본문 집중을 방해하지 않도록 시선 밖으로 뺀다 -->
             <span class="top-bar-actions">
+                <button id="mobileMenuBtn" class="mobile-menu-btn" type="button" aria-label="메뉴 열기">메뉴</button>
                 <button id="corrApplyBtn" class="top-bar-label-btn" style="display:none" title="타자 중 저장한 교정(Ctrl+S)을 원본 파일에 일괄 반영합니다. 원본은 .bak 파일로 백업됩니다.">✏️ 교정 0건 반영</button>
             </span>
         </div>
@@ -346,6 +347,6 @@
         </div>
     </div>
 
-    <script src="script.js?v=20261127d"></script>
+    <script src="script.js?v=20261127e"></script>
 </body>
 </html>

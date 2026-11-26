@@ -1944,3 +1944,115 @@ body.voice-mode .pagination { opacity: 1; }
     transform: translateY(0);
     box-shadow: var(--shadow-lg);
 }
+
+/* =============================================
+   폰 화면 (768px 미만) — 읽기와 음성필사에 집중한 단순한 화면
+   규칙: 막대 안 동작 버튼은 알약형(--r-pill), 메뉴 안 버튼은 --r-md.
+   색은 기존 토큰만 쓴다(강조색 1개 + 정지 상태만 --error).
+   ============================================= */
+.mobile-menu-btn { display: none; }
+
+@media (max-width: 768px) {
+    /* 본문 글자: 소리 내어 읽기 좋은 크기 (JS 가 화면 높이로 정하는 값을 덮는다) */
+    :root { --font-size: 18px !important; --line-height: 1.75 !important; }
+
+    /* ── 상단 막대: 파일명 + 진행률 + 메뉴 버튼만, 흐리게 하지 않는다 */
+    .top-bar-info {
+        opacity: 1;
+        gap: 8px;
+        padding: 8px 12px 8px 16px;
+        min-height: 44px;
+        font-size: 13px;
+    }
+    .top-bar-filename { max-width: none; flex: 0 1 auto; font-size: 14px; }
+    #speed, #accuracy, #cycleCount,
+    #progress ~ .top-bar-divider { display: none !important; }   /* 파일명 · 진행률 사이 구분점만 남긴다 */
+    #progress { color: var(--ink-muted); }
+    .top-bar-progress { opacity: 1; }
+    .top-bar-progress-wrap { height: 3px; }
+    .mobile-menu-btn {
+        display: inline-flex;
+        align-items: center;
+        height: 30px;
+        padding: 0 14px;
+        border: 1px solid var(--border-light);
+        border-radius: var(--r-pill);
+        background: transparent;
+        color: var(--ink);
+        font: 600 13px/1 var(--font-ui);
+        cursor: pointer;
+    }
+    .mobile-menu-btn:active { background: var(--fill-active); }
+
+    /* ── 메뉴: 폰에서 쓰는 것만 2열로 */
+    .header-inner { padding: 12px 16px 16px; }
+    .app-title { display: none; }
+    .controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        width: 100%;
+    }
+    #encodingSelect, #listBtn, #workspaceBtn, #viewListBtn, #modeToggleBtn,
+    #optimizeBtn, #sysFontBtn, #dashboardBtn, #saveProgressBtn { display: none !important; }
+    .controls > label.btn,
+    .controls > .btn-ghost,
+    .controls > select,
+    .settings-wrap > .btn-ghost {
+        width: 100%;
+        min-height: 44px;
+        justify-content: center;
+        border-radius: var(--r-md);
+        font-size: 14px;
+    }
+    .controls > label.btn { grid-column: 1 / -1; }   /* 불러오기 = 주 동작, 한 줄 전체 */
+    .controls > .btn-ghost, .controls > select, .settings-wrap > .btn-ghost {
+        background: var(--fill-hover);
+    }
+    .settings-wrap { width: 100%; }
+    /* 설정 하위 메뉴: 폰에서 쓸 수 없는 작업폴더·DB 항목은 숨긴다 */
+    #settingsMenu .settings-menu-label, #settingsMenu .db-menu-hr,
+    #wsPickBtn, #wsPermBtn, #wsDisconBtn, #dbNewBtn, #dbOpenBtn, #dbPermBtn, #dbDisconBtn { display: none !important; }
+
+    /* ── 본문 여백 */
+    .container { padding: 0 16px; }
+
+    /* ── 아래 막대: [이전] [음성필사] [다음] — 음성 버튼이 엄지 자리의 주 동작 */
+    .pagination {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+        border-top: 1px solid var(--border-light);
+        background: var(--chrome-solid);
+        opacity: 1;
+    }
+    .pagination .page-info { display: none; }
+    .pagination #prevBtn { grid-column: 1; grid-row: 1; }
+    .pagination #voiceBtn { grid-column: 2; grid-row: 1; }
+    .pagination #nextBtn { grid-column: 3; grid-row: 1; }
+    .pagination #prevBtn, .pagination #nextBtn {
+        min-height: 44px;
+        padding: 0 12px;
+        font-size: 14px;
+        color: var(--ink-muted);
+    }
+    .pagination .voice-btn {
+        justify-content: center;
+        min-height: 48px;
+        border-radius: var(--r-pill);
+        background: var(--accent);
+        color: var(--on-accent);
+        font-size: 15px;
+        font-weight: 600;
+        transition: background var(--transition), transform 0.1s var(--ease);
+    }
+    .pagination .voice-btn:hover { background: var(--accent); }
+    .pagination .voice-btn:active { transform: scale(0.98); }
+    .pagination .voice-btn.on { background: var(--error); color: var(--on-accent); }
+
+    /* ── 빈 화면: 불러오기 버튼을 크게 */
+    .empty-state .btn { min-height: 48px; padding: 0 28px; font-size: 15px; border-radius: var(--r-pill); }
+    .empty-hint { padding: 0 24px; text-align: center; line-height: 1.6; }
+}
