@@ -1939,3 +1939,8 @@ body.voice-mode .pagination { opacity: 1; }
 @media (hover: none) {
     .pagination { opacity: 1; }
 }
+/* 폰: 위쪽 막대를 누르면 상단 메뉴가 열린다(script.js 가 .show 토글) */
+.header-wrap.show header {
+    transform: translateY(0);
+    box-shadow: var(--shadow-lg);
+}

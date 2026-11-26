@@ -178,6 +178,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (viewMode === 'single') practiceArea.classList.add('single-page');
 
     modeToggleBtn?.addEventListener('click', () => switchViewMode(viewMode === 'double' ? 'single' : 'double'));
+    // 폰(마우스 없음): 상단 메뉴는 hover 로 열리지 않으므로 위쪽 막대를 누르면 열고 닫는다. 본문을 누르면 닫는다.
+    if (matchMedia('(hover: none)').matches) {
+        const hw = document.querySelector('.header-wrap');
+        document.querySelector('.top-bar')?.addEventListener('click', () => hw?.classList.toggle('show'));
+        practiceArea.addEventListener('click', () => hw?.classList.remove('show'));
+    }
     document.getElementById('optimizeBtn')?.addEventListener('click', () => optimizeScreen());
 
     resetBtn.addEventListener('click', resetPractice);
