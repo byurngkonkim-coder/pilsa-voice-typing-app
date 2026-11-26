@@ -1995,20 +1995,31 @@ body.voice-mode .pagination { opacity: 1; }
     }
     #encodingSelect, #listBtn, #workspaceBtn, #viewListBtn, #modeToggleBtn,
     #optimizeBtn, #sysFontBtn, #dashboardBtn, #saveProgressBtn { display: none !important; }
-    .controls > label.btn,
-    .controls > .btn-ghost,
-    .controls > select,
-    .settings-wrap > .btn-ghost {
+    /* PC 헤더 규칙(.header-inner .btn / #themeToggleBtn 23px 등)보다 강하게 */
+    .header-inner .controls > label.btn,
+    .header-inner .controls > .btn-ghost,
+    .header-inner .controls > select,
+    .header-inner .settings-wrap > .btn-ghost {
         width: 100%;
         min-height: 44px;
+        padding: 0 12px;
         justify-content: center;
         border-radius: var(--r-md);
         font-size: 14px;
-    }
-    .controls > label.btn { grid-column: 1 / -1; }   /* 불러오기 = 주 동작, 한 줄 전체 */
-    .controls > .btn-ghost, .controls > select, .settings-wrap > .btn-ghost {
+        color: var(--ink);
         background: var(--fill-hover);
     }
+    /* 불러오기 = 주 동작, 한 줄 전체, 강조색 */
+    .header-inner .controls > label.btn {
+        grid-column: 1 / -1;
+        background: var(--accent);
+        color: var(--on-accent);
+        font-weight: 600;
+    }
+    /* 아이콘만 있던 버튼에 이름을 붙인다 (아이콘 글자는 JS 가 바꾸므로 이름은 CSS 로) */
+    .header-inner #themeToggleBtn::after { content: '  화면 테마'; }
+    .header-inner #settingsBtn::after { content: '  설정'; }
+    .header-inner #resetBtn { color: var(--error); }
     .settings-wrap { width: 100%; }
     /* 설정 하위 메뉴: 폰에서 쓸 수 없는 작업폴더·DB 항목은 숨긴다 */
     #settingsMenu .settings-menu-label, #settingsMenu .db-menu-hr,
