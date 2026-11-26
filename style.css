@@ -2017,6 +2017,8 @@ body.voice-mode .pagination { opacity: 1; }
         font-weight: 600;
     }
     /* 아이콘만 있던 버튼에 이름을 붙인다 (아이콘 글자는 JS 가 바꾸므로 이름은 CSS 로) */
+    .header-inner #themeToggleBtn,
+    .header-inner #settingsBtn { width: 100%; padding: 0 12px; gap: 6px; }
     .header-inner #themeToggleBtn::after { content: '  화면 테마'; }
     .header-inner #settingsBtn::after { content: '  설정'; }
     .header-inner #resetBtn { color: var(--error); }
