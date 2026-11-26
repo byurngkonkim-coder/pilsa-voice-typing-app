@@ -2019,7 +2019,7 @@ body.voice-mode .pagination { opacity: 1; }
     /* 아이콘만 있던 버튼에 이름을 붙인다 (아이콘 글자는 JS 가 바꾸므로 이름은 CSS 로) */
     .header-inner #themeToggleBtn,
     .header-inner #settingsBtn { width: 100%; padding: 0 12px; gap: 6px; }
-    .header-inner #themeToggleBtn::after { content: '  화면 테마'; }
+    .header-inner #themeToggleBtn::after { content: '  화면 설정'; }
     .header-inner #settingsBtn::after { content: '  설정'; }
     .header-inner #resetBtn { color: var(--error); }
     .settings-wrap { width: 100%; }
@@ -2069,3 +2069,132 @@ body.voice-mode .pagination { opacity: 1; }
     .empty-state .btn { min-height: 48px; padding: 0 28px; font-size: 15px; border-radius: var(--r-pill); }
     .empty-hint { padding: 0 24px; text-align: center; line-height: 1.6; }
 }
+
+/* =============================================
+   화면 설정 — 배색 4종 + 스타일(모서리·입력칸·글자 크기)
+   body[data-palette] 가 색 변수를 덮는다. 'paper' 는 덮지 않음(기존 세피아).
+   html:has(...) 를 함께 거는 이유는 다크 모드 블록과 같다(대시보드 canvas 가 :root 를 읽음).
+   ============================================= */
+/* 모던 라이트 — 중성 회백 지면 + 코발트 강조 (기본값) */
+html:has(body[data-palette="modern-light"]),
+body[data-palette="modern-light"] {
+    --bg: #F5F5F7; --surface: #FCFCFD; --surface-alt: #EBEBEF;
+    --border: #D7D7DE; --border-light: #E4E4EA;
+    --chrome: rgba(250,250,252,0.82); --chrome-solid: #FAFAFC;
+    --fill: rgba(24,24,32,0.045); --fill-hover: rgba(24,24,32,0.08); --fill-active: rgba(24,24,32,0.12);
+    --ink: #1D1D22; --ink-active: #111115; --ink-input: #1D1D22;
+    --ink-muted: #5E5E69; --ink-faint: #8B8B96;
+    --accent: #2F5BD8; --accent-hover: #264CB9; --on-accent: #FFFFFF;
+    --accent-light: rgba(47,91,216,0.08); --accent-line: rgba(47,91,216,0.28); --accent-ring: rgba(47,91,216,0.30);
+    --field-rgb: 24,24,32; --field-a: 0.045;
+    --row-active-bg: rgba(47,91,216,0.045);
+    --error: #C0392B; --error-light: rgba(192,57,43,0.09);
+    --scrim: rgba(17,17,21,0.32); --scrim-solid: rgba(245,245,247,0.80); --scroll-thumb: rgba(24,24,32,0.20);
+    --hud-bg: rgba(29,29,34,0.90); --hud-ink: #F5F5F7;
+    --shadow-sm: 0 1px 2px rgba(24,24,32,0.06); --shadow-md: 0 4px 12px rgba(24,24,32,0.08), 0 1px 3px rgba(24,24,32,0.05);
+    --shadow-lg: 0 12px 32px rgba(24,24,32,0.12), 0 2px 8px rgba(24,24,32,0.06);
+}
+/* 모던 다크 — 중성 흑회 + 에메랄드 강조 (body.dark 와 함께 쓴다) */
+html:has(body.dark[data-palette="modern-dark"]),
+body.dark[data-palette="modern-dark"] {
+    --bg: #121215; --surface: #1C1C20; --surface-alt: #18181C;
+    --border: #34343B; --border-light: #26262C;
+    --chrome: rgba(24,24,28,0.84); --chrome-solid: #18181C;
+    --fill: rgba(255,255,255,0.06); --fill-hover: rgba(255,255,255,0.10); --fill-active: rgba(255,255,255,0.14);
+    --ink: #E4E4E9; --ink-active: #F2F2F5; --ink-input: #E4E4E9;
+    --ink-muted: #A1A1AB; --ink-faint: #74747E;
+    --accent: #3CCB98; --accent-hover: #52D6A7; --on-accent: #0C1F18;
+    --accent-light: rgba(60,203,152,0.12); --accent-line: rgba(60,203,152,0.36); --accent-ring: rgba(60,203,152,0.38);
+    --field-rgb: 255,255,255; --field-a: 0.05;
+    --row-active-bg: rgba(255,255,255,0.03);
+    --error: #F2796B; --error-light: rgba(242,121,107,0.14);
+    --scrim-solid: rgba(18,18,21,0.80); --scroll-thumb: rgba(255,255,255,0.18);
+    --hud-bg: rgba(40,40,46,0.92); --hud-ink: #F2F2F5;
+}
+/* 슬레이트 — 차분한 푸른 회색 + 청록 강조 */
+html:has(body[data-palette="slate"]),
+body[data-palette="slate"] {
+    --bg: #E8ECF0; --surface: #F4F6F8; --surface-alt: #DCE2E8;
+    --border: #C5CEd8; --border-light: #D5DCE4;
+    --chrome: rgba(238,241,245,0.84); --chrome-solid: #EEF1F5;
+    --fill: rgba(30,41,59,0.06); --fill-hover: rgba(30,41,59,0.10); --fill-active: rgba(30,41,59,0.14);
+    --ink: #1F2A3A; --ink-active: #111A28; --ink-input: #1F2A3A;
+    --ink-muted: #4C5A6D; --ink-faint: #7B8799;
+    --accent: #276A8C; --accent-hover: #205A77; --on-accent: #FFFFFF;
+    --accent-light: rgba(39,106,140,0.09); --accent-line: rgba(39,106,140,0.30); --accent-ring: rgba(39,106,140,0.32);
+    --field-rgb: 30,41,59; --field-a: 0.065;
+    --row-active-bg: rgba(255,255,255,0.50);
+    --error: #B5432F; --error-light: rgba(181,67,47,0.09);
+    --scrim-solid: rgba(232,236,240,0.80); --scroll-thumb: rgba(30,41,59,0.20);
+    --hud-bg: rgba(31,42,58,0.90); --hud-ink: #F1F4F7;
+    --shadow-lg: 0 12px 32px rgba(30,41,59,0.13), 0 2px 8px rgba(30,41,59,0.06);
+}
+
+/* 모서리: 각지게 */
+body[data-radius="sharp"] { --r-sm: 2px; --r-md: 3px; --r-lg: 4px; --r-xl: 4px; --r-pill: 4px; }
+body[data-radius="sharp"] .user-input { border-radius: 0; }
+/* 입력칸: 밑줄 — 채움 대신 아래 선만 (선 두께 1.5px 는 원래 자리에 있던 투명 선이라 높이가 변하지 않는다) */
+body[data-field="line"] .user-input,
+body[data-field="line"] .row-completed .user-input,
+body[data-field="line"] .row-pending .user-input {
+    background: transparent !important;
+    border-bottom-color: var(--border);
+    border-radius: 0;
+}
+body[data-field="line"] .row-active .user-input { border-bottom-color: var(--accent); }
+/* 글자 크기: 크게 (폰 화면 블록의 18px 보다 강하게) */
+@media (max-width: 768px) {
+    html:has(body[data-size="large"]) { --font-size: 21px !important; }
+}
+
+/* ── 화면 설정 창 (아래에서 올라오는 시트) */
+.look-sheet[hidden] { display: none; }
+.look-sheet {
+    position: fixed; inset: 0; z-index: 700;
+    display: flex; align-items: flex-end; justify-content: center;
+    background: var(--scrim);
+}
+.look-panel {
+    width: 100%; max-width: 520px; max-height: 90dvh; overflow-y: auto;
+    background: var(--surface); color: var(--ink);
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
+    padding: 18px 18px calc(20px + env(safe-area-inset-bottom));
+    box-shadow: var(--shadow-xl);
+    font-family: var(--font-ui);
+}
+.look-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.look-title { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+.look-close {
+    height: 34px; padding: 0 14px; border: 1px solid var(--border-light); border-radius: var(--r-pill);
+    background: transparent; color: var(--ink); font: 600 14px/1 var(--font-ui); cursor: pointer;
+}
+.look-group + .look-group { margin-top: 18px; }
+.look-label { font-size: 13px; font-weight: 600; color: var(--ink-muted); margin-bottom: 8px; }
+.look-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.look-seg button {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 46px; padding: 0 10px;
+    border: 1.5px solid var(--border-light); border-radius: var(--r-md);
+    background: var(--fill); color: var(--ink);
+    font: 600 14px/1.2 var(--font-ui); cursor: pointer;
+}
+.look-seg button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-light); color: var(--ink); }
+.look-seg button:active { transform: scale(0.98); }
+/* 배색 견본 — 지면색 원 + 강조색 반원 */
+.look-swatch {
+    width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+    border: 1px solid rgba(0,0,0,0.12);
+    background: linear-gradient(135deg, var(--sw-bg) 50%, var(--sw-accent) 50%);
+}
+.look-preview {
+    margin-top: 18px; padding: 12px 14px; border-radius: var(--r-md);
+    background: var(--bg); color: var(--ink);
+    font-family: var(--font-typing); font-size: var(--font-size); line-height: var(--line-height);
+}
+.look-preview .lp-input {
+    display: block; margin-top: 6px; padding: 2px 4px; border-radius: 4px;
+    background: rgba(var(--field-rgb), calc(var(--field-a) * 2));
+    color: var(--ink-muted);
+}
+body[data-field="line"] .look-preview .lp-input { background: transparent; border-radius: 0; box-shadow: inset 0 -1.5px 0 var(--accent); }
+body[data-radius="sharp"] .look-preview .lp-input { border-radius: 0; }

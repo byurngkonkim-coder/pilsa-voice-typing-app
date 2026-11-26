@@ -4541,20 +4541,48 @@ document.addEventListener('DOMContentLoaded', () => {
     // ═══════════════════════════════════════════════════════════
     //  Phase 5: 다크 모드
     // ═══════════════════════════════════════════════════════════
+    // ── 화면 설정(폰): 배색 4종 + 스타일. 배색은 기존 키 typing_theme 에 저장한다
+    //    (예전 값 'light'/'dark' 는 모던 라이트/다크로 읽는다). 스타일은 phone_style 에 저장.
     const themeToggleBtn=document.getElementById('themeToggleBtn');
+    const PALETTES = ['modern-light','modern-dark','slate','paper'];
+    const THEME_COLOR = { 'modern-light':'#FAFAFC', 'modern-dark':'#18181C', 'slate':'#EEF1F5', 'paper':'#F0E9D9' };
+    const STYLE_DEFAULT = { radius:'round', field:'fill', size:'normal' };
+    function normPalette(t){ return t==='dark' ? 'modern-dark' : PALETTES.includes(t) ? t : 'modern-light'; }
     function applyTheme(theme){
-        const dark = theme==='dark';
-        document.body.classList.toggle('dark', dark);
-        if(themeToggleBtn) themeToggleBtn.textContent = dark ? '☀️' : '🌙';
+        const p = normPalette(theme);
+        document.body.dataset.palette = p;
+        document.body.classList.toggle('dark', p==='modern-dark');
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[p]);
+        if(themeToggleBtn) themeToggleBtn.textContent = '🎨';
+        syncLookSheet();
+    }
+    function readStyle(){ try { return { ...STYLE_DEFAULT, ...JSON.parse(localStorage.getItem('phone_style')||'{}') }; } catch(e) { return { ...STYLE_DEFAULT }; } }
+    function applyStyle(st){
+        for(const k of Object.keys(STYLE_DEFAULT)) document.body.dataset[k] = st[k];
+        syncLookSheet();
+        // 글자 크기가 바뀌면 입력칸 높이를 조회글에 다시 맞춘다
+        if(typeof syncInputHeights==='function') requestAnimationFrame(()=>{ try{ syncInputHeights(); }catch(e){} });
+    }
+    function syncLookSheet(){
+        document.querySelectorAll('#lookSheet .look-seg').forEach(seg=>{
+            const cur = document.body.dataset[seg.dataset.key];
+            seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.v===cur)));
+        });
     }
     // 저장값 또는 시스템 설정
     let savedTheme=localStorage.getItem('typing_theme');
-    if(!savedTheme) savedTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    if(!savedTheme) savedTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'modern-dark' : 'modern-light';
     applyTheme(savedTheme);
-    themeToggleBtn?.addEventListener('click', ()=>{
-        const next = document.body.classList.contains('dark') ? 'light' : 'dark';
-        safeSetItem('typing_theme', next);
-        applyTheme(next);
+    applyStyle(readStyle());
+    const lookSheet=document.getElementById('lookSheet');
+    themeToggleBtn?.addEventListener('click', ()=>{ if(lookSheet){ syncLookSheet(); lookSheet.hidden=false; } });
+    document.getElementById('lookClose')?.addEventListener('click', ()=>{ lookSheet.hidden=true; });
+    lookSheet?.addEventListener('click', e=>{
+        if(e.target===lookSheet){ lookSheet.hidden=true; return; }   // 바깥(어두운 부분)을 누르면 닫기
+        const b=e.target.closest('.look-seg button'); if(!b) return;
+        const key=b.closest('.look-seg').dataset.key, v=b.dataset.v;
+        if(key==='palette'){ safeSetItem('typing_theme', v); applyTheme(v); }
+        else { const st=readStyle(); st[key]=v; safeSetItem('phone_style', JSON.stringify(st)); applyStyle(st); }
     });
 
     // ═══════════════════════════════════════════════════════════

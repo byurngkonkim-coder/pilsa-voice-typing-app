@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#EBE2D0">
+    <meta name="theme-color" content="#FAFAFC">
     <title>필사 타이핑</title>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="assets/icons/icon-192.png">
     <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
     <!-- ?v= 는 캐시 무효화용 — 파일을 고친 뒤 이 숫자를 올리면 새로고침만으로 반영된다 -->
-    <link rel="stylesheet" href="style.css?v=20261127e">
+    <link rel="stylesheet" href="style.css?v=20261127f">
     <!-- UI 글꼴(도구모음·모달) — Windows 에서 맑은 고딕 대신 Pretendard. 본문 타이핑 폰트와는 별개 -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
     <!-- 폰트 CDN (선택 시 동적 로드 — 기본은 서울한강 로컬) -->
@@ -108,6 +108,47 @@
                 </div>
             </div>
         </header>
+    </div>
+
+    <!-- 화면 설정 (폰) — 배색·모서리·입력칸·글자 크기. script.js 「화면 설정」 -->
+    <div id="lookSheet" class="look-sheet" hidden>
+        <div class="look-panel" role="dialog" aria-modal="true" aria-labelledby="lookTitle">
+            <div class="look-head">
+                <span class="look-title" id="lookTitle">화면 설정</span>
+                <button type="button" class="look-close" id="lookClose">닫기</button>
+            </div>
+            <div class="look-group">
+                <div class="look-label">배색</div>
+                <div class="look-seg" data-key="palette">
+                    <button type="button" data-v="modern-light"><span class="look-swatch" style="--sw-bg:#F5F5F7;--sw-accent:#2F5BD8"></span>모던 라이트</button>
+                    <button type="button" data-v="modern-dark"><span class="look-swatch" style="--sw-bg:#121215;--sw-accent:#3CCB98"></span>모던 다크</button>
+                    <button type="button" data-v="slate"><span class="look-swatch" style="--sw-bg:#E8ECF0;--sw-accent:#276A8C"></span>슬레이트</button>
+                    <button type="button" data-v="paper"><span class="look-swatch" style="--sw-bg:#EBE2D0;--sw-accent:#3F6E66"></span>종이</button>
+                </div>
+            </div>
+            <div class="look-group">
+                <div class="look-label">모서리</div>
+                <div class="look-seg" data-key="radius">
+                    <button type="button" data-v="round">둥글게</button>
+                    <button type="button" data-v="sharp">각지게</button>
+                </div>
+            </div>
+            <div class="look-group">
+                <div class="look-label">입력칸</div>
+                <div class="look-seg" data-key="field">
+                    <button type="button" data-v="fill">채움</button>
+                    <button type="button" data-v="line">밑줄</button>
+                </div>
+            </div>
+            <div class="look-group">
+                <div class="look-label">글자 크기</div>
+                <div class="look-seg" data-key="size">
+                    <button type="button" data-v="normal">보통</button>
+                    <button type="button" data-v="large">크게</button>
+                </div>
+            </div>
+            <div class="look-preview" aria-hidden="true">배우고 때때로 익히면 또한 기쁘지 아니한가.<span class="lp-input">배우고 때때로 익히면</span></div>
+        </div>
     </div>
 
     <!-- 연습 영역 -->
@@ -347,6 +388,6 @@
         </div>
     </div>
 
-    <script src="script.js?v=20261127e"></script>
+    <script src="script.js?v=20261127f"></script>
 </body>
 </html>
