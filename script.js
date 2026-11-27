@@ -1615,7 +1615,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 // 진행 0: 이어하기와 새로 시작이 사실상 동일 — 확인창 없이 바로 시작
                 currentIndex=0;inputResults=restore(currentResultsKey);speedResults=restore(currentSpeedsKey);
             }else{
-                if(confirm('이전 기록이 있습니다. 이어서 하시겠습니까?')){
+                if(libAutoResume || confirm('이전 기록이 있습니다. 이어서 하시겠습니까?')){   // 목록에서 연 파일은 묻지 않고 이어 읽기
                     currentIndex=n;inputResults=restore(currentResultsKey);speedResults=restore(currentSpeedsKey);
                 }else{
                     currentIndex=0;inputResults={};speedResults={};
@@ -1637,7 +1637,88 @@ document.addEventListener('DOMContentLoaded', () => {
             safeSetItem('typing_last_mode','single');
         }
 
+        libSave(currentFileNameEl?.textContent||'', content);   // 필사 목록에 저장 (다음부터 다시 고르지 않고 이어 읽기)
+        hideLibrary();
         startPractice();
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    //  필사 목록 (폰 첫 화면) — 불러온 파일을 앱 안에 저장해 두고 누르면 이어 읽는다.
+    //  목록: localStorage 'phone_library' [{name,lastAt,total}] / 본문: ContentStore 'phone_lib_<파일명>'
+    //  진행 위치는 기존 키(typing_progress_<파일명>)를 그대로 쓴다.
+    // ═══════════════════════════════════════════════════════════
+    const LIB_KEY = 'phone_library';
+    let libAutoResume = false;
+    function libRead(){ try { const a = JSON.parse(localStorage.getItem(LIB_KEY)||'[]'); return Array.isArray(a) ? a : []; } catch(e) { return []; } }
+    function libSave(name, content){
+        if(!name) return;
+        const list = libRead().filter(x => x.name !== name);
+        list.unshift({ name, lastAt: Date.now(), total: sentences.length });
+        safeSetItem(LIB_KEY, JSON.stringify(list));
+        ContentStore.set('phone_lib_' + name, content);
+    }
+    function renderLibrary(){
+        const ul = document.getElementById('libList'), empty = document.getElementById('libEmpty');
+        if(!ul) return;
+        const list = libRead();
+        ul.innerHTML = '';
+        if(empty) empty.hidden = list.length > 0;
+        for(const it of list){
+            const idx = parseInt(localStorage.getItem('typing_progress_' + it.name) || '0', 10) || 0;
+            const pct = it.total ? Math.min(100, Math.round(idx / it.total * 100)) : 0;
+            const done = parseInt(localStorage.getItem('typing_count_' + it.name) || '0', 10) || 0;
+            const d = new Date(it.lastAt);
+            const li = document.createElement('li');
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'lib-item';
+            const nm = document.createElement('span'); nm.className = 'lib-name'; nm.textContent = it.name.replace(/\.[^.]+$/, '');
+            const meta = document.createElement('span'); meta.className = 'lib-meta';
+            meta.textContent = `${pct}% 읽음` + (done ? ` · 완독 ${done}회` : '') + ` · ${d.getMonth()+1}월 ${d.getDate()}일`;
+            const bar = document.createElement('span'); bar.className = 'lib-bar'; bar.style.setProperty('--p', pct + '%');
+            b.append(nm, meta, bar);
+            b.addEventListener('click', () => openFromLibrary(it.name));
+            li.appendChild(b); ul.appendChild(li);
+        }
+    }
+    async function openFromLibrary(name){
+        const content = await ContentStore.get('phone_lib_' + name);
+        if(!content){ showSaveToast('저장된 본문이 없습니다. [+ 파일 불러오기]로 다시 골라 주세요'); return; }
+        currentFileKey = `typing_progress_${name}`; currentResultsKey = `typing_results_${name}`; currentSpeedsKey = `typing_speeds_${name}`;
+        if(currentFileNameEl) currentFileNameEl.textContent = name;
+        document.title = `필사 타이핑 — ${name}`;
+        libAutoResume = true;
+        try { await processContent(content); } finally { libAutoResume = false; }
+    }
+    function showLibrary(){
+        if(voiceOn) voiceStop();
+        if(isPracticeActive && currentFileKey) saveCurrentProgress();
+        renderLibrary();
+        document.body.classList.add('show-library');
+    }
+    function hideLibrary(){ document.body.classList.remove('show-library'); }
+    document.getElementById('mobileListBtn')?.addEventListener('click', showLibrary);
+    renderLibrary();
+
+    // ── 앱 설치 (홈 화면에 추가) — 서비스 워커 등록 + 설치 버튼
+    if('serviceWorker' in navigator && location.protocol === 'https:'){
+        navigator.serviceWorker.register('sw.js').catch(err => console.warn('서비스 워커 등록 실패', err));
+    }
+    {
+        const ib = document.getElementById('installBtn'), hint = document.getElementById('installHint');
+        const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+        let deferred = null;
+        if(!standalone && hint && location.protocol === 'https:') hint.hidden = false;   // 설치 버튼이 안 뜨는 브라우저용 안내
+        window.addEventListener('beforeinstallprompt', e => {
+            e.preventDefault(); deferred = e;
+            if(ib) ib.hidden = false; if(hint) hint.hidden = true;
+        });
+        ib?.addEventListener('click', async () => {
+            if(!deferred) return;
+            deferred.prompt();
+            try { await deferred.userChoice; } catch(e) {}
+            deferred = null; ib.hidden = true;
+        });
+        window.addEventListener('appinstalled', () => { if(ib) ib.hidden = true; if(hint) hint.hidden = true; showSaveToast('홈 화면에 설치되었습니다'); });
     }
 
     // ═══════════════════════════════════════════════════════════

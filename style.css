@@ -2225,3 +2225,37 @@ body[data-radius="sharp"] .look-preview .lp-input { border-radius: 0; }
 /* 폰: 타자 입력 없음 — 입력칸은 음성인식 결과를 보여 주는 칸. 누름은 감싼 상자로 가서 '그 칸부터 다시 읽기' */
 .user-input { pointer-events: none; caret-color: transparent; }
 .user-input::placeholder { color: var(--ink-faint); font-family: var(--font-ui); font-size: 14px; }
+
+/* =============================================
+   필사 목록 (첫 화면) — body.show-library 일 때 연습 영역 대신 보인다
+   ============================================= */
+.library { display: none; }
+body.show-library .library { display: block; flex: 1; overflow-y: auto; }
+body.show-library .container { display: none; }
+body.show-library #currentFileName, body.show-library #progress, body.show-library .top-bar-divider { visibility: hidden; }
+.lib-inner { max-width: 560px; margin: 0 auto; padding: 20px 16px calc(28px + env(safe-area-inset-bottom)); font-family: var(--font-ui); }
+.lib-title { font-size: 22px; font-weight: 700; letter-spacing: -0.03em; color: var(--ink); margin-bottom: 16px; }
+.lib-add {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 52px; border-radius: var(--r-pill);
+    background: var(--accent); color: var(--on-accent);
+    font-size: 16px; font-weight: 600; cursor: pointer;
+}
+.lib-add:active, .lib-install:active, .lib-item:active { transform: scale(0.98); }
+.lib-install {
+    width: 100%; margin-top: 10px; min-height: 46px; border-radius: var(--r-pill);
+    border: 1.5px solid var(--accent); background: transparent; color: var(--accent);
+    font: 600 15px/1 var(--font-ui); cursor: pointer;
+}
+.lib-hint { margin-top: 10px; font-size: 13px; line-height: 1.6; color: var(--ink-muted); }
+.lib-hint b { color: var(--ink); }
+.lib-list { list-style: none; margin-top: 22px; display: grid; gap: 10px; }
+.lib-item {
+    width: 100%; display: grid; gap: 6px; text-align: left;
+    padding: 14px 16px; border: 1px solid var(--border-light); border-radius: var(--r-lg);
+    background: var(--surface); color: var(--ink); cursor: pointer; font-family: var(--font-ui);
+}
+.lib-name { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lib-meta { font-size: 13px; color: var(--ink-muted); }
+.lib-bar { height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--accent) var(--p), transparent var(--p)); }
+.lib-empty { margin-top: 28px; text-align: center; font-size: 14px; line-height: 1.7; color: var(--ink-muted); }
