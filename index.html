@@ -9,7 +9,7 @@
     <link rel="icon" href="assets/icons/icon-192.png">
     <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
     <!-- ?v= 는 캐시 무효화용 — 파일을 고친 뒤 이 숫자를 올리면 새로고침만으로 반영된다 -->
-    <link rel="stylesheet" href="style.css?v=20261127f">
+    <link rel="stylesheet" href="style.css?v=20261127g">
     <!-- UI 글꼴(도구모음·모달) — Windows 에서 맑은 고딕 대신 Pretendard. 본문 타이핑 폰트와는 별개 -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
     <!-- 임시 진단(2026-11-27): 폰에서 '멈춤' 원인 확인용 — 스크립트 오류를 화면 아래 빨간 줄로 보여 준다. 원인 확인 후 제거 -->
@@ -62,7 +62,8 @@
             <span id="cycleCount" style="display:none" title="이 파일을 처음부터 끝까지 완독한 누적 횟수입니다."></span>
             <!-- 우측 가장자리 고정 — 본문 집중을 방해하지 않도록 시선 밖으로 뺀다 -->
             <span class="top-bar-actions">
-                <button id="mobileMenuBtn" class="mobile-menu-btn" type="button" aria-label="메뉴 열기">메뉴</button>
+                <label for="fileInput" class="mobile-top-btn mobile-top-primary">불러오기</label>
+                <button id="mobileSettingsBtn" class="mobile-top-btn" type="button">설정</button>
                 <button id="corrApplyBtn" class="top-bar-label-btn" style="display:none" title="타자 중 저장한 교정(Ctrl+S)을 원본 파일에 일괄 반영합니다. 원본은 .bak 파일로 백업됩니다.">✏️ 교정 0건 반영</button>
             </span>
         </div>
@@ -74,10 +75,6 @@
             <div class="header-inner">
                 <span class="app-title">✍ 필사 타이핑</span>
                 <div class="controls">
-                    <select id="encodingSelect" class="btn-ghost select-btn">
-                        <option value="UTF-8">UTF-8</option>
-                        <option value="EUC-KR">EUC-KR</option>
-                    </select>
                     <input type="file" id="fileInput" accept=".txt,.md,.markdown,.docx,.pdf,.hwpx">
                     <label for="fileInput" class="btn">불러오기</label>
                     <input type="file" id="directoryInput" webkitdirectory directory multiple style="display:none">
@@ -86,25 +83,13 @@
                     <button id="viewListBtn" class="btn-ghost" style="display:none">목록보기</button>
                     <button id="modeToggleBtn" class="btn-ghost">단면 보기</button>
                     <button id="optimizeBtn" class="btn-ghost" title="지금 화면에 실제로 들어가는 블럭 수를 다시 재서 한 화면에 꽉 채웁니다 (아래 빈 공간·스크롤 제거)">📐 화면 최적화</button>
-                    <select id="fontSelect" class="btn-ghost select-btn" title="타이핑 폰트 선택">
-                        <option value="seoul">서울한강 장체EB</option>
-                        <option value="nanumgothic">나눔고딕</option>
-                        <option value="nanummyeongjo">나눔명조</option>
-                        <option value="malgun">맑은 고딕</option>
-                        <option value="pretendard">Pretendard</option>
-                        <option value="__custom__">✏ 직접 입력…</option>
-                    </select>
                     <!-- 시스템 폰트 버튼 (queryLocalFonts 지원 시 활성화) -->
                     <button id="sysFontBtn" class="btn-ghost" title="Windows 설치 폰트 목록 불러오기" style="display:none">🖥 시스템 폰트</button>
-                    <button id="dashboardBtn" class="btn-ghost">📊 대시보드</button>
                     <button id="themeToggleBtn" class="btn-ghost" title="다크 모드">🌙</button>
                     <button id="saveProgressBtn" class="btn-ghost" title="현재 진행률 저장" style="display:none">💾 저장</button>
                     <div class="settings-wrap">
                         <button id="settingsBtn" class="btn-ghost" title="설정">⚙</button>
                         <div id="settingsMenu" class="db-menu" style="display:none">
-                            <button id="viewOptBtn" class="db-menu-item">🔡 보기 옵션…</button>
-                            <button id="cleanOptBtn" class="db-menu-item">⚗ 정제 옵션…</button>
-                            <hr class="db-menu-hr">
                             <div class="settings-menu-label">작업폴더 <span id="wsStatusDot"></span></div>
                             <button id="wsPickBtn" class="db-menu-item">📁 작업폴더 지정</button>
                             <button id="wsPermBtn" class="db-menu-item db-menu-warn" style="display:none">🔓 권한 재요청</button>
@@ -118,7 +103,6 @@
                             <button id="dbDisconBtn" class="db-menu-item db-menu-danger" style="display:none">🔌 연결 해제</button>
                         </div>
                     </div>
-                    <button id="resetBtn" class="btn-ghost">초기화</button>
                 </div>
             </div>
         </header>
@@ -128,7 +112,7 @@
     <div id="lookSheet" class="look-sheet" hidden>
         <div class="look-panel" role="dialog" aria-modal="true" aria-labelledby="lookTitle">
             <div class="look-head">
-                <span class="look-title" id="lookTitle">화면 설정</span>
+                <span class="look-title" id="lookTitle">설정</span>
                 <button type="button" class="look-close" id="lookClose">닫기</button>
             </div>
             <div class="look-group">
@@ -162,6 +146,33 @@
                 </div>
             </div>
             <div class="look-preview" aria-hidden="true">배우고 때때로 익히면 또한 기쁘지 아니한가.<span class="lp-input">배우고 때때로 익히면</span></div>
+            <div class="look-group">
+                <div class="look-label">글꼴</div>
+                <select id="fontSelect" class="look-select" title="필사 글꼴 선택">
+                    <option value="seoul">서울한강 장체EB</option>
+                    <option value="nanumgothic">나눔고딕</option>
+                    <option value="nanummyeongjo">나눔명조</option>
+                    <option value="malgun">맑은 고딕</option>
+                    <option value="pretendard">Pretendard</option>
+                    <option value="__custom__">✏ 직접 입력…</option>
+                </select>
+            </div>
+            <div class="look-group">
+                <div class="look-label">txt 파일 글자 인코딩</div>
+                <select id="encodingSelect" class="look-select">
+                    <option value="UTF-8">UTF-8 (보통)</option>
+                    <option value="EUC-KR">EUC-KR (옛 한글 파일)</option>
+                </select>
+            </div>
+            <div class="look-group">
+                <div class="look-label">더 보기</div>
+                <div class="look-seg look-actions">
+                    <button type="button" id="viewOptBtn">보기 옵션</button>
+                    <button type="button" id="cleanOptBtn">정제 옵션</button>
+                    <button type="button" id="dashboardBtn">대시보드</button>
+                    <button type="button" id="resetBtn" class="look-danger">초기화</button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -402,6 +413,6 @@
         </div>
     </div>
 
-    <script src="script.js?v=20261127f"></script>
+    <script src="script.js?v=20261127g"></script>
 </body>
 </html>

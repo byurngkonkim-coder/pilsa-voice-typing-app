@@ -178,19 +178,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (viewMode === 'single') practiceArea.classList.add('single-page');
 
     modeToggleBtn?.addEventListener('click', () => switchViewMode(viewMode === 'double' ? 'single' : 'double'));
-    // 폰(마우스 없음): 상단 메뉴는 hover 로 열리지 않으므로 위쪽 막대를 누르면 열고 닫는다. 본문을 누르면 닫는다.
-    if (matchMedia('(hover: none)').matches) {
-        const hw = document.querySelector('.header-wrap');
-        const mb = document.getElementById('mobileMenuBtn');
-        const setMenu = open => { hw?.classList.toggle('show', open); if (mb) mb.textContent = open ? '닫기' : '메뉴'; };
-        document.querySelector('.top-bar')?.addEventListener('click', () => setMenu(!hw?.classList.contains('show')));
-        practiceArea.addEventListener('click', () => setMenu(false));
-        // 메뉴에서 동작 버튼을 고르면 메뉴를 닫는다 (설정 버튼은 하위 메뉴를 여는 것이라 제외)
-        hw?.addEventListener('click', e => {
-            const b = e.target.closest('label.btn, button');
-            if (b && b.id !== 'settingsBtn') setMenu(false);
-        });
-    }
+    // 폰: 상단 메뉴(헤더)는 쓰지 않는다 — 위쪽 막대의 [불러오기]·[설정] 두 버튼만 둔다 (설정 창은 「화면 설정」 참고)
     document.getElementById('optimizeBtn')?.addEventListener('click', () => optimizeScreen());
 
     resetBtn.addEventListener('click', resetPractice);
@@ -1072,8 +1060,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 raw = await extractTextByFormat(file, ext);
                 hideLoading();
             }
-            // Phase 3-2: 정제 프리뷰 모달 표시 (사용자 확인 후 연습 시작)
+            // 폰: 정제 미리보기 창을 건너뛰고 기본 정제 결과로 바로 시작한다
+            // (미리보기를 채운 뒤 [시작]을 같은 흐름으로 실행 — 창은 시작 처리에서 곧바로 닫혀 보이지 않는다)
             openCleanPreview(raw, ext);
+            document.getElementById('cleanStartBtn')?.click();
         } catch (err) {
             hideLoading();
             console.error('파일 처리 실패:', err);
@@ -4564,7 +4554,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if(typeof syncInputHeights==='function') requestAnimationFrame(()=>{ try{ syncInputHeights(); }catch(e){} });
     }
     function syncLookSheet(){
-        document.querySelectorAll('#lookSheet .look-seg').forEach(seg=>{
+        document.querySelectorAll('#lookSheet .look-seg[data-key]').forEach(seg=>{
             const cur = document.body.dataset[seg.dataset.key];
             seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.v===cur)));
         });
@@ -4575,11 +4565,15 @@ document.addEventListener('DOMContentLoaded', () => {
     applyTheme(savedTheme);
     applyStyle(readStyle());
     const lookSheet=document.getElementById('lookSheet');
-    themeToggleBtn?.addEventListener('click', ()=>{ if(lookSheet){ syncLookSheet(); lookSheet.hidden=false; } });
+    const openLook=()=>{ if(lookSheet){ syncLookSheet(); lookSheet.hidden=false; } };
+    themeToggleBtn?.addEventListener('click', openLook);
+    document.getElementById('mobileSettingsBtn')?.addEventListener('click', openLook);
     document.getElementById('lookClose')?.addEventListener('click', ()=>{ lookSheet.hidden=true; });
     lookSheet?.addEventListener('click', e=>{
         if(e.target===lookSheet){ lookSheet.hidden=true; return; }   // 바깥(어두운 부분)을 누르면 닫기
-        const b=e.target.closest('.look-seg button'); if(!b) return;
+        // 더 보기(보기 옵션·정제 옵션·대시보드·초기화): 설정 창을 닫고 각 버튼의 원래 동작이 이어진다
+        if(e.target.closest('.look-actions button')){ lookSheet.hidden=true; return; }
+        const b=e.target.closest('.look-seg[data-key] button'); if(!b) return;
         const key=b.closest('.look-seg').dataset.key, v=b.dataset.v;
         if(key==='palette'){ safeSetItem('typing_theme', v); applyTheme(v); }
         else { const st=readStyle(); st[key]=v; safeSetItem('phone_style', JSON.stringify(st)); applyStyle(st); }
