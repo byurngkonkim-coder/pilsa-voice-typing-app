@@ -2455,7 +2455,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ── 음성필사 상태
     const VoiceRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let voiceRec = null, voiceFinal = '', voiceInterim = '', voiceTimer = null, voiceWake = null;
+    let voiceRec = null, voiceFinal = '', voiceInterim = '', voiceTimer = null, voiceWake = null, voiceSessionDone = false;
     const voiceBtn = document.getElementById('voiceBtn');
 
     function voiceShow(){
@@ -2491,15 +2491,20 @@ document.addEventListener('DOMContentLoaded', () => {
         document.activeElement?.blur?.();             // 폰 키보드 내리기
         navigator.wakeLock?.request('screen').then(l => { voiceWake = l; }).catch(() => {});
         voiceRec = new VoiceRec();
-        voiceRec.lang = 'ko-KR'; voiceRec.continuous = true; voiceRec.interimResults = true;
+        // 한 마디씩 듣는다(continuous=false): 말을 멈추면 그 마디가 확정되고 onend 에서 곧바로 다시 듣는다.
+        // 안드로이드 Chrome 의 연속 인식은 확정 결과로 '그때까지 말한 전체'를 다시 보내는 경우가 있어,
+        // 확정분을 이어 붙이면 앞 칸 문장이 다음 칸에 따라붙었다(재현: 넘친 말 뒤에 앞 문장이 반복).
+        // 한 마디 안에서는 마지막 결과만 쓰고, 확정은 마디당 한 번만 반영한다(voiceSessionDone).
+        voiceRec.lang = 'ko-KR'; voiceRec.continuous = false; voiceRec.interimResults = true;
+        voiceSessionDone = false;
         voiceRec.onresult = e => {
-            let interim = '';
-            for(let i = e.resultIndex; i < e.results.length; i++){
-                const t = e.results[i][0].transcript;
-                if(e.results[i].isFinal) voiceFinal = (voiceFinal + ' ' + t).trim();
-                else interim += t;
-            }
-            voiceInterim = interim.trim();
+            if(voiceSessionDone) return;                       // 같은 마디의 확정이 두 번 오는 경우 무시
+            const last = e.results[e.results.length - 1];
+            const t = (last && last[0] ? last[0].transcript : '').trim();
+            if(last && last.isFinal){
+                voiceFinal = (voiceFinal + ' ' + t).trim();
+                voiceInterim = ''; voiceSessionDone = true;
+            } else voiceInterim = t;
             voiceShow();
             clearTimeout(voiceTimer); voiceTimer = setTimeout(voiceCheckAdvance, VOICE_SILENCE_MS);
         };
@@ -2511,7 +2516,12 @@ document.addEventListener('DOMContentLoaded', () => {
         // 브라우저는 연속 인식을 일정 시간 뒤 스스로 끝낸다 → 모드가 켜져 있으면 다시 시작
         voiceRec.onend = () => {
             if(!voiceOn) return;
-            voiceInterim = '';
+            // 확정 없이 끝난 마디는 인식 중이던 말을 확정분으로 살린다(말이 사라지지 않게)
+            if(!voiceSessionDone && voiceInterim){
+                voiceFinal = (voiceFinal + ' ' + voiceInterim).trim();
+                clearTimeout(voiceTimer); voiceTimer = setTimeout(voiceCheckAdvance, VOICE_SILENCE_MS);
+            }
+            voiceInterim = ''; voiceSessionDone = false;
             try { voiceRec.start(); } catch(err) { voiceStop(); }
         };
         try { voiceRec.start(); } catch(err) { voiceStop(); showSaveToast('음성인식을 시작할 수 없습니다'); }
