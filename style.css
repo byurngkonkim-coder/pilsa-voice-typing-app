@@ -2259,3 +2259,6 @@ body.show-library #currentFileName, body.show-library #progress, body.show-libra
 .lib-meta { font-size: 13px; color: var(--ink-muted); }
 .lib-bar { height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--accent) var(--p), transparent var(--p)); }
 .lib-empty { margin-top: 28px; text-align: center; font-size: 14px; line-height: 1.7; color: var(--ink-muted); }
+
+/* 파일로 열었을 때만 보이는 [필사 앱 열기] 링크 — 웹 주소에서는 숨긴다 */
+.local-open { display: none !important; }

@@ -2,6 +2,15 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
+    <!-- 폰에 복사한 index.html 을 파일로 열면(file:// · content://) 웹 주소로 바로 이동한다.
+         파일로 열면 style.css·script.js 를 못 읽고 마이크도 HTTPS 에서만 되기 때문. PC(Windows 등)는 그대로 둔다. -->
+    <script>
+        (function(){
+            var APP = 'https://byurngkonkim-coder.github.io/pilsa-voice-typing-app/';
+            var p = location.protocol;
+            if (p !== 'https:' && p !== 'http:' && /Android/i.test(navigator.userAgent)) location.replace(APP);
+        })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#FAFAFC">
     <title>필사 타이핑</title>
@@ -9,7 +18,7 @@
     <link rel="icon" href="assets/icons/icon-192.png">
     <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
     <!-- ?v= 는 캐시 무효화용 — 파일을 고친 뒤 이 숫자를 올리면 새로고침만으로 반영된다 -->
-    <link rel="stylesheet" href="style.css?v=20261127i">
+    <link rel="stylesheet" href="style.css?v=20261127j">
     <!-- UI 글꼴(도구모음·모달) — Windows 에서 맑은 고딕 대신 Pretendard. 본문 타이핑 폰트와는 별개 -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
     <!-- 임시 진단(2026-11-27): 폰에서 '멈춤' 원인 확인용 — 스크립트 오류를 화면 아래 빨간 줄로 보여 준다. 원인 확인 후 제거 -->
@@ -44,6 +53,12 @@
     </script>
 </head>
 <body class="show-library">
+
+    <!-- 자동 이동이 막힌 경우를 위한 링크 — style.css 를 읽은 웹 주소에서는 숨겨진다(.local-open) -->
+    <p class="local-open" style="margin:24px 16px;font:16px/1.6 sans-serif">
+        <a href="https://byurngkonkim-coder.github.io/pilsa-voice-typing-app/" style="display:block;padding:16px;border-radius:12px;background:#2F5BD8;color:#fff;text-align:center;font-weight:700;text-decoration:none">필사 앱 열기</a>
+        이 화면이 보이면 위 버튼을 누르세요. 열린 화면에서 [📲 앱 설치]를 누르면 다음부터 홈 화면 아이콘으로 바로 열립니다.
+    </p>
 
     <!-- 최상단 진행 바 + 미니 통계 -->
     <div class="top-bar">
