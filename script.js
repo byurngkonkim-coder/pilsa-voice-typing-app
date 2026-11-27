@@ -1983,6 +1983,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const inp=document.createElement('textarea');
         inp.rows=1;inp.className='user-input typing-font';
         inp.dataset.index=index;inp.id=`input-${index}`;
+        // 폰: 타자 입력 없음 — 음성인식 결과만 표시한다. 읽기 전용 + 키보드 없음 → 폰 키보드가 뜨지 않는다
+        inp.readOnly=true; inp.setAttribute('inputmode','none'); inp.tabIndex=-1;
+        if(index===currentIndex && inputResults[index]===undefined) inp.placeholder='🎤 음성필사를 누르고 소리 내어 읽으세요';
         // 줄바꿈은 입력창에 절대 넣지 않는다 — Enter 는 '제출' 키다. 그런데 IME 조합 중 Enter 는
         // 브라우저가 조합을 확정한 뒤 줄바꿈까지 넣는 경우가 있고, 두 줄 높이 상자에서는 그 줄바꿈이
         // 3번째 줄이 되어 완료된 글의 2번째 줄이 위로 밀려 올라가 보인다(제출 후에는 리스너도 없다).
@@ -2026,7 +2029,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if(inputResults[currentIndex]!==undefined) return;
         inp.disabled=false;
         textareaModified=false;  // Fix 3: 새 활성화 시 초기화
-        if(!voiceOn) setTimeout(()=>inp.focus({preventScroll:true}),10);   // 음성필사 중엔 포커스 없음(폰 키보드 방지)
+        // 폰: 입력칸에 포커스를 주지 않는다 (키보드 방지 — 타자 입력 없음)
         inp.removeEventListener('input',handleInput);inp.removeEventListener('keydown',handleEnter);
         inp.addEventListener('input',handleInput);inp.addEventListener('keydown',handleEnter);
     }
@@ -2049,7 +2052,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 same.disabled=false;
                 same.removeEventListener('input',handleInput);same.removeEventListener('keydown',handleEnter);
                 same.addEventListener('input',handleInput);same.addEventListener('keydown',handleEnter);
-                if(!voiceOn) same.focus({preventScroll:true});
             }
             return;
         }
@@ -2060,7 +2062,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if(voiceOn){voiceFinal='';voiceInterim='';}   // 음성필사: 누른 칸부터 다시 읽는다
         const nxt=document.getElementById(`input-${currentIndex}`);
         if(nxt){
-            nxt.disabled=false;if(!voiceOn)nxt.focus({preventScroll:true});  // Bug#8: 화면 튐 방지
+            nxt.disabled=false;   // 폰: 포커스 없음 (키보드 방지)
             nxt.removeEventListener('input',handleInput);nxt.removeEventListener('keydown',handleEnter);
             nxt.addEventListener('input',handleInput);nxt.addEventListener('keydown',handleEnter);
         }
@@ -2339,10 +2341,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             //  타자를 시작한 뒤 부드러운 스크롤이 뒤늦게 화면을 흔든다)
                             const pr=practiceArea.getBoundingClientRect(), nr=nxt.getBoundingClientRect();
                             if(nr.top<pr.top||nr.bottom>pr.bottom) nxt.scrollIntoView({block:'nearest'});
-                            if(voiced) return;   // 음성필사: 포커스를 주면 폰 키보드가 올라온다
-                            nxt.focus({preventScroll:true});
-                            // 안전망: 브라우저·IME 가 포커스를 되돌리면 한 번 더 잡는다 (포커스만 — 입력은 이미 새 칸으로 간다)
-                            setTimeout(()=>{ if(document.activeElement!==nxt && !nxt.disabled && nxt.isConnected) nxt.focus({preventScroll:true}); },50);
+                            // 폰: 포커스를 주지 않는다 (키보드 방지)
                         }
                     } catch(focusErr) { console.error('submitSentence focus error:', focusErr); }
                 }

@@ -2221,3 +2221,7 @@ body[data-radius="sharp"] .look-preview .lp-input { border-radius: 0; }
     font: 600 14px/1.2 var(--font-ui);
 }
 .look-actions button.look-danger { color: var(--error); }
+
+/* 폰: 타자 입력 없음 — 입력칸은 음성인식 결과를 보여 주는 칸. 누름은 감싼 상자로 가서 '그 칸부터 다시 읽기' */
+.user-input { pointer-events: none; caret-color: transparent; }
+.user-input::placeholder { color: var(--ink-faint); font-family: var(--font-ui); font-size: 14px; }
