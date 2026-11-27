@@ -2833,7 +2833,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const api = {
-            supported: 'showOpenFilePicker' in window,
+            supported: false,   // 폰: DB 파일 동기화 끔 (PC용 DB 파일에 기록하지 않게)
             connected: () => !!fh && granted,
 
             // ① 앱 시작 시 자동 복원 (권한 자동, 또는 재요청 필요 여부 반환)
@@ -3027,7 +3027,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         return {
-            supported: 'showDirectoryPicker' in window,
+            supported: false,   // 폰: 작업폴더 끔
             connected: () => !!dh && granted,
             needsPermission: () => !!dh && !granted,
             name: () => dh ? dh.name : '',
@@ -4531,7 +4531,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ═══════════════════════════════════════════════════════════
     //  Phase 5: 다크 모드
     // ═══════════════════════════════════════════════════════════
-    // ── 화면 설정(폰): 배색 4종 + 스타일. 배색은 기존 키 typing_theme 에 저장한다
+    // ── 화면 설정(폰): 배색 4종 + 스타일. 배색은 phone_palette 에 저장한다 — PC용 앱의 typing_theme 과 분리
     //    (예전 값 'light'/'dark' 는 모던 라이트/다크로 읽는다). 스타일은 phone_style 에 저장.
     const themeToggleBtn=document.getElementById('themeToggleBtn');
     const PALETTES = ['modern-light','modern-dark','slate','paper'];
@@ -4560,7 +4560,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
     // 저장값 또는 시스템 설정
-    let savedTheme=localStorage.getItem('typing_theme');
+    let savedTheme=localStorage.getItem('phone_palette');
     if(!savedTheme) savedTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'modern-dark' : 'modern-light';
     applyTheme(savedTheme);
     applyStyle(readStyle());
@@ -4575,7 +4575,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if(e.target.closest('.look-actions button')){ lookSheet.hidden=true; return; }
         const b=e.target.closest('.look-seg[data-key] button'); if(!b) return;
         const key=b.closest('.look-seg').dataset.key, v=b.dataset.v;
-        if(key==='palette'){ safeSetItem('typing_theme', v); applyTheme(v); }
+        if(key==='palette'){ safeSetItem('phone_palette', v); applyTheme(v); }
         else { const st=readStyle(); st[key]=v; safeSetItem('phone_style', JSON.stringify(st)); applyStyle(st); }
     });
 
@@ -5155,19 +5155,9 @@ document.addEventListener('DOMContentLoaded', () => {
         showSaveToast('🔌 DB 파일 연결이 해제되었습니다.');
     });
 
-    // 시작 시 DB 자동 복원 → restoreLastSession
-    (async () => {
-        updateWsUI(null);   // 작업폴더 버튼 표시 여부 초기화 (미지원 브라우저는 숨김)
-        if (ProgressDB.supported) {
-            const result = await ProgressDB.tryRestore();
-            updateDBUI(result);
-        }
-        await restoreLastSession();
-        // last_mode가 workspace가 아니어도 저장된 작업폴더가 있으면 버튼 상태에 반영
-        if (WorkspaceFS.supported && localStorage.getItem('typing_last_mode') !== 'workspace') {
-            const st = await WorkspaceFS.tryRestore();
-            updateWsUI(st);
-        }
-    })();
+    // 폰: 시작은 항상 불러오기 화면. 마지막 세션·DB·작업폴더를 자동 복원하지 않는다.
+    // (PC 에서 index.html 을 파일로 열면 PC용 필사타자와 저장소를 같이 써서 PC 앱의 마지막 화면·DB 연결이 열렸다)
+    // 같은 파일을 다시 불러오면 processContent 가 '이어서 하시겠습니까?' 로 진행 기록을 이어 준다.
+    updateWsUI(null);
 
 });
