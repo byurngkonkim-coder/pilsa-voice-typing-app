@@ -12,6 +12,21 @@
     <link rel="stylesheet" href="style.css?v=20261127f">
     <!-- UI 글꼴(도구모음·모달) — Windows 에서 맑은 고딕 대신 Pretendard. 본문 타이핑 폰트와는 별개 -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+    <!-- 임시 진단(2026-11-27): 폰에서 '멈춤' 원인 확인용 — 스크립트 오류를 화면 아래 빨간 줄로 보여 준다. 원인 확인 후 제거 -->
+    <script>
+        (function(){
+            function show(msg){
+                var b=document.getElementById('diagBar');
+                if(!b){ b=document.createElement('div'); b.id='diagBar';
+                    b.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;max-height:40vh;overflow:auto;background:#B3261E;color:#fff;font:12px/1.4 monospace;padding:8px 10px;white-space:pre-wrap';
+                    (document.body||document.documentElement).appendChild(b); }
+                b.textContent += (b.textContent?'
+':'') + msg;
+            }
+            window.addEventListener('error', function(e){ show('오류: '+e.message+' ('+(e.filename||'').split('/').pop()+':'+e.lineno+')'); });
+            window.addEventListener('unhandledrejection', function(e){ var r=e.reason; show('오류(비동기): '+(r&&r.message||r)); });
+        })();
+    </script>
     <!-- 폰트 CDN (선택 시 동적 로드 — 기본은 서울한강 로컬) -->
     <link id="fontLink" rel="stylesheet" href="">
     <!-- Phase 3: 파일 형식 확장 라이브러리 (CDN) -->
