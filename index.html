@@ -20,8 +20,7 @@
                 if(!b){ b=document.createElement('div'); b.id='diagBar';
                     b.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;max-height:40vh;overflow:auto;background:#B3261E;color:#fff;font:12px/1.4 monospace;padding:8px 10px;white-space:pre-wrap';
                     (document.body||document.documentElement).appendChild(b); }
-                b.textContent += (b.textContent?'
-':'') + msg;
+                b.textContent += (b.textContent?'\n':'') + msg;
             }
             window.addEventListener('error', function(e){ show('오류: '+e.message+' ('+(e.filename||'').split('/').pop()+':'+e.lineno+')'); });
             window.addEventListener('unhandledrejection', function(e){ var r=e.reason; show('오류(비동기): '+(r&&r.message||r)); });
