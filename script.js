@@ -149,6 +149,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let pastedSentences  = new Set();
     // 음성필사 모드 — 켜져 있으면 제출은 통계 제외·'(음성)' 표시, 입력칸에 포커스를 주지 않는다(폰 키보드 방지)
     let voiceOn = false;
+    // 이동 시점에 실제로 인식된 말 — 입력칸은 조회글로 교정하고, 다르게 읽은 어절 표시는 이 말로 한다
+    let voiceSpoken = null;
     let sentenceActiveStartMs = 0; // 현재 문장 시작 시점의 activeTypingMs (무효화 시 되돌림용)
     let isPracticeActive = false;
     let currentFileKey    = null;
@@ -2332,7 +2334,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const userText=inp.value.trim(), tgt=plainText(sentences[currentIndex]);
             inp.value=userText; inp.scrollTop=0;   // 끝에 남은 줄바꿈·공백 제거 + 밀려 올라간 스크롤 원위치
             const voiced=voiceOn;   // 음성필사: 오타 판정 없이 다른 어절만 옅게, 통계 제외
-            validateInput(currentIndex,userText,true,voiced?'voice-diff':'char-incorrect');
+            validateInput(currentIndex,(voiced&&voiceSpoken!=null)?voiceSpoken:userText,true,voiced?'voice-diff':'char-incorrect');
             const ok=samePlain(userText,sentences[currentIndex]);
             inp.classList.toggle('correct',ok);inp.classList.toggle('incorrect',!ok&&!voiced);
 
@@ -2468,10 +2470,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if(!voiceOn || voiceInterim || currentIndex >= sentences.length) return;
         const r = splitVoiceText(voiceFinal, sentences[currentIndex]); if(!r) return;
         const inp = document.getElementById(`input-${currentIndex}`); if(!inp) return;
-        inp.value = r.take;
+        // 다음 칸으로 넘어가는 순간 입력칸을 조회글(교정된 문장)로 바꾼다.
+        // 다르게 읽은 어절은 조회글 쪽에 점선으로 남겨 어디를 틀렸는지 볼 수 있게 한다(voiceSpoken).
+        voiceSpoken = r.take;
+        inp.value = plainText(sentences[currentIndex]);
         const before = currentIndex;
-        submitSentence();
-        if(currentIndex === before) return;          // 디바운스 등으로 제출 안 됨 → 그대로 둔다
+        try { submitSentence(); } finally { voiceSpoken = null; }
+        if(currentIndex === before){ inp.value = r.take; return; }   // 디바운스 등으로 제출 안 됨 → 인식된 말 그대로 둔다
         voiceFinal = r.rest;
         if(currentIndex >= sentences.length){ voiceStop(); return; }
         voiceShow();
