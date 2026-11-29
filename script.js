@@ -2456,7 +2456,26 @@ document.addEventListener('DOMContentLoaded', () => {
     // ── 음성필사 상태
     const VoiceRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     let voiceRec = null, voiceFinal = '', voiceInterim = '', voiceTimer = null, voiceWake = null, voiceSessionDone = false;
+    let voiceSpeaking = false;
     const voiceBtn = document.getElementById('voiceBtn');
+
+    // 다음 칸으로 넘어갈 때 "아멘" 을 소리로 들려준다.
+    // 말하는 동안 마이크를 잠시 끈다 — 켜 두면 "아멘" 이 인식돼 다음 칸에 들어간다.
+    function voiceAmen(){
+        if(!window.speechSynthesis || !voiceRec) return;
+        const u = new SpeechSynthesisUtterance('아멘'); u.lang = 'ko-KR';
+        voiceSpeaking = true;
+        const resume = () => {
+            if(!voiceSpeaking) return;
+            voiceSpeaking = false;
+            if(voiceOn && voiceRec){ try { voiceRec.start(); } catch(err) {} }   // 아직 끝나지 않았으면 onend 가 다시 시작한다
+        };
+        u.onend = resume; u.onerror = resume;
+        setTimeout(resume, 3000);                       // onend 가 오지 않는 경우의 안전망
+        try { voiceRec.abort(); } catch(err) {}
+        speechSynthesis.cancel(); speechSynthesis.speak(u);
+    }
+    // ── 음성필사 상태 끝
 
     function voiceShow(){
         const inp = document.getElementById(`input-${currentIndex}`); if(!inp) return;
@@ -2478,6 +2497,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try { submitSentence(); } finally { voiceSpoken = null; }
         if(currentIndex === before){ inp.value = r.take; return; }   // 디바운스 등으로 제출 안 됨 → 인식된 말 그대로 둔다
         voiceFinal = r.rest;
+        voiceAmen();
         if(currentIndex >= sentences.length){ voiceStop(); return; }
         voiceShow();
         if(voiceFinal){ clearTimeout(voiceTimer); voiceTimer = setTimeout(voiceCheckAdvance, VOICE_SILENCE_MS); }
@@ -2515,7 +2535,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         // 브라우저는 연속 인식을 일정 시간 뒤 스스로 끝낸다 → 모드가 켜져 있으면 다시 시작
         voiceRec.onend = () => {
-            if(!voiceOn) return;
+            if(!voiceOn || voiceSpeaking) return;          // "아멘" 을 말하는 중이면 끝난 뒤 voiceAmen 이 다시 시작한다
             // 확정 없이 끝난 마디는 인식 중이던 말을 확정분으로 살린다(말이 사라지지 않게)
             if(!voiceSessionDone && voiceInterim){
                 voiceFinal = (voiceFinal + ' ' + voiceInterim).trim();
