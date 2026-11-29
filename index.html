@@ -13,7 +13,7 @@
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#FAFAFC">
-    <title>필사 타이핑</title>
+    <title>보이스필사</title>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="assets/icons/icon-192.png">
     <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
@@ -88,7 +88,7 @@
     <div class="header-wrap">
         <header id="headerPanel">
             <div class="header-inner">
-                <span class="app-title">✍ 필사 타이핑</span>
+                <span class="app-title">✍ 보이스필사</span>
                 <div class="controls">
                     <input type="file" id="fileInput" accept=".txt,.md,.markdown,.docx,.pdf,.hwpx">
                     <label for="fileInput" class="btn">불러오기</label>
@@ -185,6 +185,14 @@
                     <button type="button" data-v="amen">아멘</button>
                     <button type="button" data-v="ding">띵</button>
                     <button type="button" data-v="off">끄기</button>
+                </div>
+            </div>
+            <div class="look-group">
+                <div class="look-label">효과음 크기</div>
+                <div class="look-seg" data-key="soundVol">
+                    <button type="button" data-v="small">작게</button>
+                    <button type="button" data-v="normal">보통</button>
+                    <button type="button" data-v="large">크게</button>
                 </div>
             </div>
             <div class="look-group">
@@ -448,6 +456,6 @@
         </div>
     </div>
 
-    <script src="script.js?v=20261129c"></script>
+    <script src="script.js?v=20261129e"></script>
 </body>
 </html>

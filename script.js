@@ -1050,7 +1050,7 @@ document.addEventListener('DOMContentLoaded', () => {
         migrateToNewKey(currentResultsKey);
         migrateToNewKey(currentSpeedsKey);
         if(currentFileNameEl) currentFileNameEl.textContent = file.name;
-        document.title = `필사 타이핑 — ${file.name}`;
+        document.title = `보이스필사 — ${file.name}`;
 
         const ext = (file.name.split('.').pop() || '').toLowerCase();
         try {
@@ -1545,7 +1545,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 currentResultsKey = `typing_results_${savedName}`;
                 currentSpeedsKey  = `typing_speeds_${savedName}`;
                 if(currentFileNameEl) currentFileNameEl.textContent = savedName;
-                document.title = `필사 타이핑 — ${savedName}`;
+                document.title = `보이스필사 — ${savedName}`;
                 await loadWorkspaceIntoGroups();
                 safeSetItem('typing_last_dynamic_key', currentFileKey);
             } else {
@@ -1687,7 +1687,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if(!content){ showSaveToast('저장된 본문이 없습니다. [+ 파일 불러오기]로 다시 골라 주세요'); return; }
         currentFileKey = `typing_progress_${name}`; currentResultsKey = `typing_results_${name}`; currentSpeedsKey = `typing_speeds_${name}`;
         if(currentFileNameEl) currentFileNameEl.textContent = name;
-        document.title = `필사 타이핑 — ${name}`;
+        document.title = `보이스필사 — ${name}`;
         libAutoResume = true;
         try { await processContent(content); } finally { libAutoResume = false; }
     }
@@ -1809,7 +1809,7 @@ document.addEventListener('DOMContentLoaded', () => {
         isPracticeActive=false;currentSentenceStartTime=null;
         practiceArea.innerHTML='<div class="empty-state"><div class="empty-icon">✍</div><p class="empty-text">파일을 불러와 필사를 시작하세요</p><label for="fileInput" class="btn">파일 불러오기</label></div>';
         if(currentFileNameEl)currentFileNameEl.textContent='파일을 불러오세요';
-        document.title='필사 타이핑';fileInput.value='';
+        document.title='보이스필사';fileInput.value='';
         updateStats();updatePaginationButtons();
     }
 
@@ -2472,6 +2472,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // 다음 칸으로 넘어갈 때 효과음 — 설정 「음성필사 효과음」(amen 아멘 / ding 띵 / off 끄기)
     let voiceAudio = null;
+    // 효과음 크기 — 설정 「효과음 크기」(작게/보통/크게). 아멘은 음성 볼륨(0~1), 띵은 소리 세기
+    const VOICE_VOL = { small: { amen: 0.35, ding: 0.08 }, normal: { amen: 0.7, ding: 0.25 }, large: { amen: 1, ding: 0.6 } };
+    const voiceVol = () => VOICE_VOL[document.body.dataset.soundVol] || VOICE_VOL.normal;
     function voiceCue(){
         const sound = document.body.dataset.sound || 'amen';
         if(sound === 'amen') return voiceAmen();
@@ -2479,7 +2482,7 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const t = voiceAudio.currentTime, o = voiceAudio.createOscillator(), g = voiceAudio.createGain();
                 o.frequency.value = 880;
-                g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+                g.gain.setValueAtTime(voiceVol().ding, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
                 o.connect(g); g.connect(voiceAudio.destination); o.start(t); o.stop(t + 0.3);
             } catch(err) {}
         }
@@ -2491,7 +2494,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function voiceAmen(){
         if(!window.speechSynthesis || !voiceRec) return;
         const lang = voiceLang(sentences[currentIndex]);
-        const u = new SpeechSynthesisUtterance(lang === 'en-US' ? 'Amen' : '아멘'); u.lang = lang;
+        const u = new SpeechSynthesisUtterance(lang === 'en-US' ? 'Amen' : '아멘'); u.lang = lang; u.volume = voiceVol().amen;
         voiceSpeaking = true;
         const resume = () => {
             if(!voiceSpeaking) return;
@@ -4257,7 +4260,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // fo.file은 복원 시 null일 수 있으므로 displayName을 우선 폴백으로 사용
         const dispName=fo.file?.name||fo.displayName;
         if(currentFileNameEl)currentFileNameEl.textContent=dispName;
-        document.title=`필사 타이핑 — ${dispName}`;fileInput.value='';
+        document.title=`보이스필사 — ${dispName}`;fileInput.value='';
         // 이어하기 포인터 — 다음 실행 시 이 파일부터 자동 재개
         try{ safeSetItem('typing_last_dynamic_key', fo.key); }catch{}
         startPractice();closeBibleModal();
@@ -4696,7 +4699,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const themeToggleBtn=document.getElementById('themeToggleBtn');
     const PALETTES = ['modern-light','modern-dark','slate','paper'];
     const THEME_COLOR = { 'modern-light':'#FAFAFC', 'modern-dark':'#18181C', 'slate':'#EEF1F5', 'paper':'#F0E9D9' };
-    const STYLE_DEFAULT = { radius:'round', field:'fill', size:'normal', sound:'amen' };
+    const STYLE_DEFAULT = { radius:'round', field:'fill', size:'normal', sound:'amen', soundVol:'normal' };
     function normPalette(t){ return t==='dark' ? 'modern-dark' : PALETTES.includes(t) ? t : 'modern-light'; }
     function applyTheme(theme){
         const p = normPalette(theme);
@@ -5119,7 +5122,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 currentResultsKey=meta.resultsKey;
                 currentSpeedsKey=meta.speedsKey;
                 if(currentFileNameEl)currentFileNameEl.textContent=meta.name;
-                document.title=`필사 타이핑 — ${meta.name}`;
+                document.title=`보이스필사 — ${meta.name}`;
                 await processContent(content);
                 console.info(`[필사타자] 단일 파일 복원 완료: ${meta.name}`);
             }catch(e){console.warn('[필사타자] 파일 복원 실패',e);}

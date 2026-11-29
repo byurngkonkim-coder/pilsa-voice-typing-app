@@ -1,6 +1,6 @@
 {
-  "name": "필사 타이핑",
-  "short_name": "필사",
+  "name": "보이스필사",
+  "short_name": "보이스필사",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

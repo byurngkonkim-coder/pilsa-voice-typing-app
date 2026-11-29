@@ -72,6 +72,17 @@ log.length = 0; delete document.body.dataset.sound; env.voiceCue();
 assert(log.includes('speak:아멘'));
 utter.onend();
 
+// ── 효과음 크기: 설정이 없으면 보통, 작게/크게는 아멘 볼륨에 반영
+assert.strictEqual(utter.volume, 0.7);
+document.body.dataset.soundVol = 'small'; env.voiceAmen(); assert.strictEqual(utter.volume, 0.35); utter.onend();
+document.body.dataset.soundVol = 'large'; env.voiceAmen(); assert.strictEqual(utter.volume, 1); utter.onend();
+// 띵 크기도 설정을 따른다
+let dingGain = null; document.body.dataset.sound = 'ding'; document.body.dataset.soundVol = 'small';
+env.setAudio({ currentTime: 0, destination: {}, createOscillator: () => osc,
+    createGain: () => ({ gain: { setValueAtTime(v){ dingGain = v; }, exponentialRampToValueAtTime(){} }, connect(){} }) });
+env.voiceCue(); assert.strictEqual(dingGain, 0.08);
+delete document.body.dataset.sound; delete document.body.dataset.soundVol;
+
 // 말하는 중에 음성필사를 멈추면 다시 켜지 않는다
 log.length = 0; timers.length = 0;
 env.voiceAmen(); env.stop(); utter.onend();
@@ -106,6 +117,7 @@ assert.strictEqual((act.match(/if\(voiceOn\) voiceReset\(\);/g) || []).length, 2
 assert(/voiceRec\.onend = \(\) => \{\s*if\(!voiceOn \|\| voiceSpeaking\) return;/.test(src), 'onend 가드 없음');
 // 설정창에 효과음 선택이 있는지
 const html = fs.readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+assert(html.includes('data-key="soundVol"'), '크기 설정 없음');
 for(const v of ['amen', 'ding', 'off']) assert(new RegExp(`data-key="sound"[\\s\\S]*data-v="${v}"`).test(html), '설정 버튼 없음: ' + v);
 
 console.log('test_voice_amen: OK');
