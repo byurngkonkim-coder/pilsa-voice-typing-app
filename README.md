@@ -2,9 +2,20 @@
 
 조회글을 소리 내어 읽으면 입력칸에 받아 적고, 문장이 끝나면 다음 칸으로 자동 이동하는 필사 학습 웹앱입니다. 타자 입력은 없습니다(폰 키보드가 뜨지 않습니다).
 
+## 주소
+
+| 용도 | 주소 |
+|---|---|
+| 앱 (폰에서 열기·설치) | https://byurngkonkim-coder.github.io/pilsa-voice-typing-app/ |
+| 소스 저장소 | https://github.com/byurngkonkim-coder/pilsa-voice-typing-app |
+| 배포 상태 확인 | https://github.com/byurngkonkim-coder/pilsa-voice-typing-app/actions |
+
+- `main` 에 푸시하면 GitHub Pages 가 1~2분 안에 앱 주소에 반영합니다.
+- 푸시했는데 폰에 새 버전이 안 보이면 배포 상태 확인 주소에서 「pages build and deployment」 가 실패(빨간 X)했는지 봅니다. 실패했으면 다시 배포합니다 — 그 항목의 **Re-run jobs**, 버튼이 없으면 `gh api -X POST repos/byurngkonkim-coder/pilsa-voice-typing-app/pages/builds`.
+
 ## 설치 (처음 한 번)
 
-1. 안드로이드 Chrome 으로 https://byurngkonkim-coder.github.io/pilsa-voice-typing-app/ 을 엽니다.
+1. 안드로이드 Chrome 으로 위 **앱 주소**를 엽니다.
 2. 첫 화면의 **[📲 앱 설치]** 를 누릅니다. 버튼이 없으면 Chrome 메뉴 ⋮ → **홈 화면에 추가**.
 3. 다음부터는 홈 화면의 **보이스필사** 아이콘으로 바로 엽니다(주소 입력 불필요). 새 버전은 자동으로 반영됩니다.
 
