@@ -1,4 +1,7 @@
-// voiceAmen 테스트 — 다음 칸으로 넘어갈 때 "아멘" 을 말하고, 그동안 마이크를 끈 뒤 다시 켠다
+// 음성필사 효과음·인식 언어 테스트
+//  - voiceAmen: "아멘" 을 말하는 동안 마이크를 끄고, 다 말하면 다시 켠다
+//  - voiceLang: 조회글이 영어면 en-US 로 듣는다
+//  - voiceCue: 설정(amen/ding/off)에 따라 소리를 고른다
 const fs = require('fs');
 const assert = require('assert');
 const src = fs.readFileSync(require('path').join(__dirname, '..', 'script.js'), 'utf8');
@@ -12,16 +15,25 @@ let utter = null;
 global.window = { speechSynthesis: true };
 global.speechSynthesis = { cancel(){ log.push('cancel'); }, speak(u){ utter = u; log.push('speak:' + u.text); } };
 global.SpeechSynthesisUtterance = function(t){ this.text = t; };
-global.document = { getElementById: () => null };
+global.document = { getElementById: () => null, body: { dataset: {} } };
 const timers = [];
 global.setTimeout = fn => timers.push(fn);
 
 const env = eval(`(() => { let voiceOn = true;
-    let voiceRec = { abort(){ log.push('abort'); }, start(){ log.push('start'); } };
+    let sentences = ['태초에 하나님이 천지를 창조하시니라', 'In the beginning, God created the heavens and the earth.'];
+    let currentIndex = 0;
+    let voiceRec = { lang: '', abort(){ log.push('abort'); }, start(){ log.push('start:' + this.lang); } };
     ${src.slice(s, e)}
-    return { voiceAmen, speaking: () => voiceSpeaking, stop(){ voiceOn = false; } }; })()`);
+    return { voiceAmen, voiceCue, voiceLang, speaking: () => voiceSpeaking, stop(){ voiceOn = false; },
+             go(i){ currentIndex = i; }, rec: () => voiceRec, setAudio(a){ voiceAudio = a; } }; })()`);
 
-// 말하기 전에 마이크를 끄고, 말하는 동안은 speaking 표시
+// ── 언어 판정
+assert.strictEqual(env.voiceLang('태초에 하나님이 천지를 창조하시니라'), 'ko-KR');
+assert.strictEqual(env.voiceLang('In the beginning, God created'), 'en-US');
+assert.strictEqual(env.voiceLang('요한복음 3:16 (John 3:16)'), 'ko-KR');   // 한글이 더 많으면 한국어
+assert.strictEqual(env.voiceLang(''), 'ko-KR');
+
+// ── 아멘: 말하기 전에 마이크를 끄고, 말하는 동안은 speaking 표시
 env.voiceAmen();
 assert.deepStrictEqual(log, ['abort', 'cancel', 'speak:아멘']);
 assert.strictEqual(utter.lang, 'ko-KR');
@@ -31,14 +43,69 @@ assert.strictEqual(env.speaking(), true);
 utter.onend();
 assert.strictEqual(env.speaking(), false);
 timers.forEach(fn => fn());
-assert.deepStrictEqual(log.filter(x => x === 'start'), ['start']);
+assert.deepStrictEqual(log.filter(x => x.startsWith('start')), ['start:ko-KR']);
+
+// 영어 칸에서는 "Amen" 을 영어 음성으로 말하고, 영어로 다시 듣는다
+log.length = 0; timers.length = 0;
+env.go(1); env.voiceAmen();
+assert.strictEqual(utter.text, 'Amen'); assert.strictEqual(utter.lang, 'en-US');
+utter.onend();
+assert.deepStrictEqual(log.filter(x => x.startsWith('start')), ['start:en-US']);
+
+// ── 효과음 설정
+// 끄기: 소리 없음, 언어가 같으면 마이크도 그대로
+log.length = 0; document.body.dataset.sound = 'off';
+env.rec().lang = 'en-US'; env.go(1); env.voiceCue();
+assert.deepStrictEqual(log, []);
+// 끄기 + 다음 칸 언어가 바뀜 → 듣던 마디를 끊어 새 언어로 다시 듣게 한다
+env.go(0); env.voiceCue();
+assert.deepStrictEqual(log, ['abort']);
+// 띵: 아멘을 말하지 않고 짧은 소리만
+log.length = 0; document.body.dataset.sound = 'ding';
+const osc = { frequency: {}, connect(){}, start(){ log.push('ding'); }, stop(){} };
+env.setAudio({ currentTime: 0, destination: {}, createOscillator: () => osc,
+    createGain: () => ({ gain: { setValueAtTime(){}, exponentialRampToValueAtTime(){} }, connect(){} }) });
+env.rec().lang = 'ko-KR'; env.voiceCue();
+assert.deepStrictEqual(log, ['ding']);
+// 설정이 없으면(처음 쓰는 사람) 아멘
+log.length = 0; delete document.body.dataset.sound; env.voiceCue();
+assert(log.includes('speak:아멘'));
+utter.onend();
 
 // 말하는 중에 음성필사를 멈추면 다시 켜지 않는다
 log.length = 0; timers.length = 0;
 env.voiceAmen(); env.stop(); utter.onend();
-assert(!log.includes('start'));
+assert(!log.some(x => x.startsWith('start')));
+
+// ── 칸을 누르면 초기화: 입력칸·받아 적은 말을 비우고, 듣던 마디를 끊는다
+const env2 = eval(`(() => { let voiceOn = true, voiceSessionDone = false, voiceFinal = '딸려온 말', voiceInterim = '인식 중', voiceTimer = null;
+    let sentences = ['가나다'], currentIndex = 0;
+    const inp = { value: '딸려온 말', closest: () => null };
+    const document = { getElementById: () => inp, body: { dataset: {} } };
+    const validated = []; const validateInput = (i, t) => validated.push([i, t]); const syncOneInput = () => {};
+    let voiceRec = { lang: '', abort(){ log.push('abort'); }, start(){} };
+    ${src.slice(s, e)}
+    return { voiceReset, voiceAmen, inp, validated, st: () => ({ voiceFinal, voiceInterim, voiceSessionDone }), setDone(v){ voiceSessionDone = v; } }; })()`);
+log.length = 0;
+env2.voiceReset();
+assert.strictEqual(env2.inp.value, '');
+assert.deepStrictEqual(env2.st(), { voiceFinal: '', voiceInterim: '', voiceSessionDone: true });
+assert.deepStrictEqual(env2.validated, [[0, '']]);
+assert.deepStrictEqual(log, ['abort']);
+// "아멘" 중에 누르면 마이크는 이미 꺼져 있으므로 다시 끊지 않고, 새로 들을 결과도 막지 않는다
+env2.setDone(false); env2.voiceAmen(); log.length = 0;
+env2.voiceReset();
+assert.deepStrictEqual(log, []);
+assert.strictEqual(env2.st().voiceSessionDone, false);
+
+// 지금 칸·다른 칸을 누를 때 모두 초기화하는지
+const act = src.slice(src.indexOf('    function activateInput(index){'), src.indexOf('    //  입력 처리'));
+assert.strictEqual((act.match(/if\(voiceOn\) voiceReset\(\);/g) || []).length, 2, 'activateInput 의 voiceReset 호출 2곳');
 
 // onend 가 "아멘" 중에는 다시 시작하지 않도록 막혀 있는지
 assert(/voiceRec\.onend = \(\) => \{\s*if\(!voiceOn \|\| voiceSpeaking\) return;/.test(src), 'onend 가드 없음');
+// 설정창에 효과음 선택이 있는지
+const html = fs.readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+for(const v of ['amen', 'ding', 'off']) assert(new RegExp(`data-key="sound"[\\s\\S]*data-v="${v}"`).test(html), '설정 버튼 없음: ' + v);
 
 console.log('test_voice_amen: OK');

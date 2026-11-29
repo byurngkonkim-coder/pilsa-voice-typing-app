@@ -2136,19 +2136,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 same.removeEventListener('input',handleInput);same.removeEventListener('keydown',handleEnter);
                 same.addEventListener('input',handleInput);same.addEventListener('keydown',handleEnter);
             }
+            if(voiceOn) voiceReset();   // 음성필사: 지금 칸을 누르면 받아 적은 말을 비우고 처음부터 다시 듣는다
             return;
         }
         const cur=document.getElementById(`input-${currentIndex}`);
         if(cur){cur.disabled=true;cur.removeEventListener('input',handleInput);cur.removeEventListener('keydown',handleEnter);}
         currentIndex=index;
         textareaModified=false;  // Fix 3: 재클릭 시 초기화
-        if(voiceOn){voiceFinal='';voiceInterim='';}   // 음성필사: 누른 칸부터 다시 읽는다
         const nxt=document.getElementById(`input-${currentIndex}`);
         if(nxt){
             nxt.disabled=false;   // 폰: 포커스 없음 (키보드 방지)
             nxt.removeEventListener('input',handleInput);nxt.removeEventListener('keydown',handleEnter);
             nxt.addEventListener('input',handleInput);nxt.addEventListener('keydown',handleEnter);
         }
+        if(voiceOn) voiceReset();   // 음성필사: 누른 칸부터 다시 읽는다
         updateFocusStates();
     }
 
@@ -2309,7 +2310,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const tW=plainWords(sentences[index]), uW=plainWords(userText);
         // 음성필사는 문장부호를 내지 않으므로 글자·숫자만 비교한다 ("돕는다." = "돕는다")
         const same=bad==='voice-diff'
-            ?(a,b)=>a.replace(/[^\p{L}\p{N}]/gu,'').normalize('NFC')===b.replace(/[^\p{L}\p{N}]/gu,'').normalize('NFC')
+            ?(a,b)=>a.replace(/[^\p{L}\p{N}]/gu,'').normalize('NFC').toLowerCase()===b.replace(/[^\p{L}\p{N}]/gu,'').normalize('NFC').toLowerCase()
             :samePlain;
         tDiv.querySelectorAll('span').forEach((sp,i)=>{
             const uw=uW[i];
@@ -2459,21 +2460,63 @@ document.addEventListener('DOMContentLoaded', () => {
     let voiceSpeaking = false;
     const voiceBtn = document.getElementById('voiceBtn');
 
-    // 다음 칸으로 넘어갈 때 "아멘" 을 소리로 들려준다.
+    // 음성인식 언어는 조회글을 보고 정한다 — 영문자가 한글보다 많으면 영어로 듣는다
+    function voiceLang(text){
+        const s = String(text||'');
+        const en = (s.match(/[A-Za-z]/g)||[]).length, ko = (s.match(/[가-힣]/g)||[]).length;
+        return en > ko ? 'en-US' : 'ko-KR';
+    }
+    function voiceRecStart(){
+        voiceRec.lang = voiceLang(sentences[currentIndex]);
+        voiceRec.start();
+    }
+    // 다음 칸으로 넘어갈 때 효과음 — 설정 「음성필사 효과음」(amen 아멘 / ding 띵 / off 끄기)
+    let voiceAudio = null;
+    function voiceCue(){
+        const sound = document.body.dataset.sound || 'amen';
+        if(sound === 'amen') return voiceAmen();
+        if(sound === 'ding' && voiceAudio){
+            try {
+                const t = voiceAudio.currentTime, o = voiceAudio.createOscillator(), g = voiceAudio.createGain();
+                o.frequency.value = 880;
+                g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+                o.connect(g); g.connect(voiceAudio.destination); o.start(t); o.stop(t + 0.3);
+            } catch(err) {}
+        }
+        // 다음 칸의 언어가 바뀌면 지금 듣던 마디를 끊는다 → onend 가 새 언어로 다시 듣는다
+        if(voiceRec && voiceRec.lang !== voiceLang(sentences[currentIndex])){ try { voiceRec.abort(); } catch(err) {} }
+    }
+    // "아멘"(영어 칸은 "Amen") 을 소리로 들려준다.
     // 말하는 동안 마이크를 잠시 끈다 — 켜 두면 "아멘" 이 인식돼 다음 칸에 들어간다.
     function voiceAmen(){
         if(!window.speechSynthesis || !voiceRec) return;
-        const u = new SpeechSynthesisUtterance('아멘'); u.lang = 'ko-KR';
+        const lang = voiceLang(sentences[currentIndex]);
+        const u = new SpeechSynthesisUtterance(lang === 'en-US' ? 'Amen' : '아멘'); u.lang = lang;
         voiceSpeaking = true;
         const resume = () => {
             if(!voiceSpeaking) return;
             voiceSpeaking = false;
-            if(voiceOn && voiceRec){ try { voiceRec.start(); } catch(err) {} }   // 아직 끝나지 않았으면 onend 가 다시 시작한다
+            if(voiceOn && voiceRec){ try { voiceRecStart(); } catch(err) {} }   // 아직 끝나지 않았으면 onend 가 다시 시작한다
         };
         u.onend = resume; u.onerror = resume;
         setTimeout(resume, 3000);                       // onend 가 오지 않는 경우의 안전망
         try { voiceRec.abort(); } catch(err) {}
         speechSynthesis.cancel(); speechSynthesis.speak(u);
+    }
+    // 칸을 누르면 그 칸을 비우고 처음부터 다시 듣는다 — 앞 칸의 말이 딸려 들어왔을 때 바로잡는 용도.
+    // 듣던 마디를 끊어야 한다: 그대로 두면 그 마디의 확정 결과(딸려온 말)가 비운 칸에 다시 들어온다.
+    function voiceReset(){
+        clearTimeout(voiceTimer);
+        voiceFinal = ''; voiceInterim = '';
+        const inp = document.getElementById(`input-${currentIndex}`);
+        if(inp){
+            inp.value = '';
+            const row = inp.closest('.row'); if(row) syncOneInput(row);
+            validateInput(currentIndex, '', false, 'voice-diff');
+        }
+        // "아멘" 중이면 이미 마이크가 꺼져 있다. 아니면 듣던 마디를 끊는다 → onend 가 이 칸 언어로 다시 듣는다.
+        // 끊은 마디의 늦은 결과는 버린다(voiceSessionDone — onend 에서 풀림).
+        if(voiceRec && !voiceSpeaking){ voiceSessionDone = true; try { voiceRec.abort(); } catch(err) {} }
     }
     // ── 음성필사 상태 끝
 
@@ -2497,7 +2540,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try { submitSentence(); } finally { voiceSpoken = null; }
         if(currentIndex === before){ inp.value = r.take; return; }   // 디바운스 등으로 제출 안 됨 → 인식된 말 그대로 둔다
         voiceFinal = r.rest;
-        voiceAmen();
+        voiceCue();
         if(currentIndex >= sentences.length){ voiceStop(); return; }
         voiceShow();
         if(voiceFinal){ clearTimeout(voiceTimer); voiceTimer = setTimeout(voiceCheckAdvance, VOICE_SILENCE_MS); }
@@ -2510,12 +2553,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if(voiceBtn){ voiceBtn.textContent = '⏹ 음성 정지'; voiceBtn.classList.add('on'); }
         document.activeElement?.blur?.();             // 폰 키보드 내리기
         navigator.wakeLock?.request('screen').then(l => { voiceWake = l; }).catch(() => {});
+        // 띵 소리용 — 버튼을 누른 순간에 만들어야 폰에서 소리가 난다
+        try { voiceAudio = voiceAudio || new (window.AudioContext || window.webkitAudioContext)(); voiceAudio.resume?.(); } catch(err) {}
         voiceRec = new VoiceRec();
         // 한 마디씩 듣는다(continuous=false): 말을 멈추면 그 마디가 확정되고 onend 에서 곧바로 다시 듣는다.
         // 안드로이드 Chrome 의 연속 인식은 확정 결과로 '그때까지 말한 전체'를 다시 보내는 경우가 있어,
         // 확정분을 이어 붙이면 앞 칸 문장이 다음 칸에 따라붙었다(재현: 넘친 말 뒤에 앞 문장이 반복).
         // 한 마디 안에서는 마지막 결과만 쓰고, 확정은 마디당 한 번만 반영한다(voiceSessionDone).
-        voiceRec.lang = 'ko-KR'; voiceRec.continuous = false; voiceRec.interimResults = true;
+        voiceRec.continuous = false; voiceRec.interimResults = true;
         voiceSessionDone = false;
         voiceRec.onresult = e => {
             if(voiceSessionDone) return;                       // 같은 마디의 확정이 두 번 오는 경우 무시
@@ -2542,9 +2587,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 clearTimeout(voiceTimer); voiceTimer = setTimeout(voiceCheckAdvance, VOICE_SILENCE_MS);
             }
             voiceInterim = ''; voiceSessionDone = false;
-            try { voiceRec.start(); } catch(err) { voiceStop(); }
+            try { voiceRecStart(); } catch(err) { voiceStop(); }
         };
-        try { voiceRec.start(); } catch(err) { voiceStop(); showSaveToast('음성인식을 시작할 수 없습니다'); }
+        try { voiceRecStart(); } catch(err) { voiceStop(); showSaveToast('음성인식을 시작할 수 없습니다'); }
     }
     function voiceStop(){
         voiceOn = false; clearTimeout(voiceTimer);
@@ -4651,7 +4696,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const themeToggleBtn=document.getElementById('themeToggleBtn');
     const PALETTES = ['modern-light','modern-dark','slate','paper'];
     const THEME_COLOR = { 'modern-light':'#FAFAFC', 'modern-dark':'#18181C', 'slate':'#EEF1F5', 'paper':'#F0E9D9' };
-    const STYLE_DEFAULT = { radius:'round', field:'fill', size:'normal' };
+    const STYLE_DEFAULT = { radius:'round', field:'fill', size:'normal', sound:'amen' };
     function normPalette(t){ return t==='dark' ? 'modern-dark' : PALETTES.includes(t) ? t : 'modern-light'; }
     function applyTheme(theme){
         const p = normPalette(theme);
