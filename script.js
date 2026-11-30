@@ -4712,6 +4712,9 @@ document.addEventListener('DOMContentLoaded', () => {
     function readStyle(){ try { return { ...STYLE_DEFAULT, ...JSON.parse(localStorage.getItem('phone_style')||'{}') }; } catch(e) { return { ...STYLE_DEFAULT }; } }
     function applyStyle(st){
         for(const k of Object.keys(STYLE_DEFAULT)) document.body.dataset[k] = st[k];
+        // 두 손가락으로 정한 글자 크기(fontPx)가 있으면 보통·크게 대신 그 크기를 쓴다
+        if(st.fontPx){ document.documentElement.style.setProperty('--font-size', st.fontPx+'px', 'important'); document.body.dataset.size = 'custom'; }
+        else document.documentElement.style.removeProperty('--font-size');
         syncLookSheet();
         // 글자 크기가 바뀌면 입력칸 높이를 조회글에 다시 맞춘다
         if(typeof syncInputHeights==='function') requestAnimationFrame(()=>{ try{ syncInputHeights(); }catch(e){} });
@@ -4739,8 +4742,36 @@ document.addEventListener('DOMContentLoaded', () => {
         const b=e.target.closest('.look-seg[data-key] button'); if(!b) return;
         const key=b.closest('.look-seg').dataset.key, v=b.dataset.v;
         if(key==='palette'){ safeSetItem('phone_palette', v); applyTheme(v); }
-        else { const st=readStyle(); st[key]=v; safeSetItem('phone_style', JSON.stringify(st)); applyStyle(st); }
+        else { const st=readStyle(); st[key]=v; if(key==='size') delete st.fontPx; safeSetItem('phone_style', JSON.stringify(st)); applyStyle(st); }
     });
+
+    // ── 두 손가락 글자 크기 — 필사 화면에서 벌리면 커지고 모으면 작아진다(14~32px).
+    //    움직이는 동안 바로 바꾸고, 손을 떼면 phone_style.fontPx 에 저장한다.
+    //    브라우저의 화면 확대는 style.css 의 touch-action 으로 막는다.
+    const pinchFontPx = (px, d0, d1) => Math.round(Math.min(32, Math.max(14, px * d1 / d0)));
+    {
+        const pa = document.getElementById('practiceArea');
+        const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+        let pinch = null;
+        pa?.addEventListener('touchstart', e => {
+            if(e.touches.length !== 2) return;
+            const px = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--font-size')) || 18;
+            pinch = { d0: dist(e.touches) || 1, px, last: 0 };
+        }, { passive: true });
+        pa?.addEventListener('touchmove', e => {
+            if(!pinch || e.touches.length !== 2) return;
+            const px = pinchFontPx(pinch.px, pinch.d0, dist(e.touches));
+            if(px !== pinch.last){ pinch.last = px; document.documentElement.style.setProperty('--font-size', px + 'px', 'important'); }
+        }, { passive: true });
+        const end = e => {
+            if(!pinch || e.touches.length >= 2) return;
+            const px = pinch.last; pinch = null;
+            if(px){ const st = readStyle(); st.fontPx = px; safeSetItem('phone_style', JSON.stringify(st)); applyStyle(st); }
+        };
+        pa?.addEventListener('touchend', end);
+        pa?.addEventListener('touchcancel', end);
+    }
+    // ── 두 손가락 글자 크기 끝
 
     // ═══════════════════════════════════════════════════════════
     //  폰트 선택 기능

@@ -598,6 +598,7 @@ input[type="file"] { display: none; }
    ============================================= */
 #practiceArea {
     flex: 1;
+    touch-action: pan-x pan-y;   /* 두 손가락은 화면 확대 대신 글자 크기 조절(script.js 「두 손가락 글자 크기」) */
     overflow-y: auto;
     overflow-x: hidden;
     /* 좌우 16px — .row 활성 표시자(::before, left:-12px)가 잘리지 않을 여백.
