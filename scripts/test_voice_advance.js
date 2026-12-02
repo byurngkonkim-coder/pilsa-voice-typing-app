@@ -7,7 +7,7 @@ const s = src.indexOf('const VOICE_ADVANCE_RATIO');
 const e = src.indexOf('// ── 음성필사 상태', s);
 assert(s > 0 && e > s, '함수 추출 실패');
 // plainText 대역: 괄호 묶음·인용부호 제거 (실제 규칙의 축소판 — 판정 함수가 plainText 를 거치는지 확인용)
-const plainText = t => String(t || '').replace(/\([^)]*\)/g, '').replace(/["“”'‘’]/g, '').replace(/ {2,}/g, ' ').trim();
+const plainText = t => String(t || '').replace(/\([^)\n]*\)/g, '').replace(/["“”'‘’]/g, '').replace(/ {2,}/g, ' ').trim();
 const splitVoiceText = eval('(() => {' + src.slice(s, e) + ' return splitVoiceText; })()');
 
 const T = '하늘은 스스로 돕는 자를 돕는다';   // 공백 제외 13자
