@@ -2496,7 +2496,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const lang = voiceLang(sentences[currentIndex]);
         const u = new SpeechSynthesisUtterance(lang === 'en-US' ? 'Amen' : '아멘'); u.lang = lang; u.volume = voiceVol().amen;
         // 경건하고 묵직하게 — 음높이를 낮추고 조금 천천히. 폰에 남성 음성이 있으면 그 음성을 쓴다
-        u.pitch = 0.5; u.rate = 0.85;
+        u.pitch = 0.6; u.rate = 0.95;
         const male = speechSynthesis.getVoices?.().find(v => v.lang.replace('_','-').startsWith(lang.slice(0,2)) && /male|남성|injoon|minsik|hyunsu|kod/i.test(v.name) && !/female|여성/i.test(v.name));
         if(male) u.voice = male;
         voiceSpeaking = true;
