@@ -35,8 +35,9 @@ assert.strictEqual(env.voiceLang(''), 'ko-KR');
 
 // ── 아멘: 말하기 전에 마이크를 끄고, 말하는 동안은 speaking 표시
 env.voiceAmen();
-assert.deepStrictEqual(log, ['abort', 'cancel', 'speak:아멘']);
+assert.deepStrictEqual(log, ['abort', 'speak:아멘']);   // 말하는 중이 아니면 cancel 하지 않는다(시작 지연 방지)
 assert.strictEqual(utter.lang, 'ko-KR');
+assert(utter.pitch < 1 && utter.rate < 1, '묵직한 음성: 음높이·속도를 낮춘다');
 assert.strictEqual(env.speaking(), true);
 
 // 다 말하면 마이크를 다시 켠다 — 안전망 타이머가 뒤늦게 와도 두 번 켜지 않는다
@@ -83,6 +84,18 @@ env.setAudio({ currentTime: 0, destination: {}, createOscillator: () => osc,
 env.voiceCue(); assert.strictEqual(dingGain, 0.08);
 delete document.body.dataset.sound; delete document.body.dataset.soundVol;
 
+// 남성 음성이 있으면 그 음성을 고르고, 여성 음성은 고르지 않는다
+const voices = [{ name: 'Korean Female', lang: 'ko-KR' }, { name: 'Korean Male', lang: 'ko_KR' }, { name: 'English Male', lang: 'en-US' }];
+speechSynthesis.getVoices = () => voices;
+env.go(0); env.voiceAmen(); assert.strictEqual(utter.voice, voices[1]); utter.onend();
+env.go(1); env.voiceAmen(); assert.strictEqual(utter.voice, voices[2]); utter.onend();
+speechSynthesis.getVoices = () => [voices[0]];
+env.go(0); env.voiceAmen(); assert.strictEqual(utter.voice, undefined); utter.onend();
+// 말하는 중이면 끊고 새로 말한다
+speechSynthesis.speaking = true; log.length = 0; env.voiceAmen();
+assert.deepStrictEqual(log, ['abort', 'cancel', 'speak:아멘']); utter.onend();
+speechSynthesis.speaking = false; delete speechSynthesis.getVoices;
+
 // 말하는 중에 음성필사를 멈추면 다시 켜지 않는다
 log.length = 0; timers.length = 0;
 env.voiceAmen(); env.stop(); utter.onend();
@@ -115,6 +128,8 @@ assert.strictEqual((act.match(/if\(voiceOn\) voiceReset\(\);/g) || []).length, 2
 
 // onend 가 "아멘" 중에는 다시 시작하지 않도록 막혀 있는지
 assert(/voiceRec\.onend = \(\) => \{\s*if\(!voiceOn \|\| voiceSpeaking\) return;/.test(src), 'onend 가드 없음');
+// 문장을 끝까지 읽어 확정되면 1초 침묵을 기다리지 않고 바로 넘긴다
+assert(/setTimeout\(voiceCheckAdvance, full \? 0 : VOICE_SILENCE_MS\)/.test(src), '끝까지 읽으면 즉시 이동 없음');
 // 설정창에 효과음 선택이 있는지
 const html = fs.readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
 assert(html.includes('data-key="soundVol"'), '크기 설정 없음');

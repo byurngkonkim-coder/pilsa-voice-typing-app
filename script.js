@@ -2495,6 +2495,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if(!window.speechSynthesis || !voiceRec) return;
         const lang = voiceLang(sentences[currentIndex]);
         const u = new SpeechSynthesisUtterance(lang === 'en-US' ? 'Amen' : '아멘'); u.lang = lang; u.volume = voiceVol().amen;
+        // 경건하고 묵직하게 — 음높이를 낮추고 조금 천천히. 폰에 남성 음성이 있으면 그 음성을 쓴다
+        u.pitch = 0.5; u.rate = 0.85;
+        const male = speechSynthesis.getVoices?.().find(v => v.lang.replace('_','-').startsWith(lang.slice(0,2)) && /male|남성|injoon|minsik|hyunsu|kod/i.test(v.name) && !/female|여성/i.test(v.name));
+        if(male) u.voice = male;
         voiceSpeaking = true;
         const resume = () => {
             if(!voiceSpeaking) return;
@@ -2504,7 +2508,8 @@ document.addEventListener('DOMContentLoaded', () => {
         u.onend = resume; u.onerror = resume;
         setTimeout(resume, 3000);                       // onend 가 오지 않는 경우의 안전망
         try { voiceRec.abort(); } catch(err) {}
-        speechSynthesis.cancel(); speechSynthesis.speak(u);
+        if(speechSynthesis.speaking) speechSynthesis.cancel();   // 말하는 중일 때만 — 매번 cancel 하면 폰에서 시작이 늦어진다(추정)
+        speechSynthesis.speak(u);
     }
     // 칸을 누르면 그 칸을 비우고 처음부터 다시 듣는다 — 앞 칸의 말이 딸려 들어왔을 때 바로잡는 용도.
     // 듣던 마디를 끊어야 한다: 그대로 두면 그 마디의 확정 결과(딸려온 말)가 비운 칸에 다시 들어온다.
@@ -2558,6 +2563,7 @@ document.addEventListener('DOMContentLoaded', () => {
         navigator.wakeLock?.request('screen').then(l => { voiceWake = l; }).catch(() => {});
         // 띵 소리용 — 버튼을 누른 순간에 만들어야 폰에서 소리가 난다
         try { voiceAudio = voiceAudio || new (window.AudioContext || window.webkitAudioContext)(); voiceAudio.resume?.(); } catch(err) {}
+        try { speechSynthesis.getVoices(); } catch(err) {}   // 음성 목록은 늦게 채워진다 — 미리 불러 둬야 첫 아멘부터 남성 음성을 고를 수 있다
         voiceRec = new VoiceRec();
         // 한 마디씩 듣는다(continuous=false): 말을 멈추면 그 마디가 확정되고 onend 에서 곧바로 다시 듣는다.
         // 안드로이드 Chrome 의 연속 인식은 확정 결과로 '그때까지 말한 전체'를 다시 보내는 경우가 있어,
@@ -2574,7 +2580,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 voiceInterim = ''; voiceSessionDone = true;
             } else voiceInterim = t;
             voiceShow();
-            clearTimeout(voiceTimer); voiceTimer = setTimeout(voiceCheckAdvance, VOICE_SILENCE_MS);
+            // 문장을 끝까지(100%) 읽었으면 1초 침묵을 기다리지 않고 바로 넘긴다 — 기다리면 아멘이 늦게 나와 흐름이 끊긴다
+            const full = last && last.isFinal && voiceLetters(voiceFinal).length >= voiceLetters(sentences[currentIndex]).length;
+            clearTimeout(voiceTimer); voiceTimer = setTimeout(voiceCheckAdvance, full ? 0 : VOICE_SILENCE_MS);
         };
         voiceRec.onerror = e => {
             if(e.error === 'not-allowed' || e.error === 'service-not-allowed'){ voiceStop(); showSaveToast('마이크 권한이 필요합니다 — 주소창 왼쪽 아이콘에서 허용하세요'); }
