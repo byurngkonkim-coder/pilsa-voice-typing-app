@@ -2489,25 +2489,36 @@ document.addEventListener('DOMContentLoaded', () => {
         // 다음 칸의 언어가 바뀌면 지금 듣던 마디를 끊는다 → onend 가 새 언어로 다시 듣는다
         if(voiceRec && voiceRec.lang !== voiceLang(sentences[currentIndex])){ try { voiceRec.abort(); } catch(err) {} }
     }
-    // "아멘"(영어 칸은 "Amen") 을 소리로 들려준다.
+    // "아멘" 을 소리로 들려준다 — 녹음 파일(assets/amen.mp3)을 바로 재생한다. 파일을 아직 못 불러왔으면 폰 음성(TTS)으로 말한다.
     // 말하는 동안 마이크를 잠시 끈다 — 켜 두면 "아멘" 이 인식돼 다음 칸에 들어간다.
+    let voiceAmenBuf = null;
     function voiceAmen(){
-        if(!window.speechSynthesis || !voiceRec) return;
-        const lang = voiceLang(sentences[currentIndex]);
-        const u = new SpeechSynthesisUtterance(lang === 'en-US' ? 'Amen' : '아멘'); u.lang = lang; u.volume = voiceVol().amen;
-        // 경건하고 묵직하게 — 음높이를 낮추고 조금 천천히. 폰에 남성 음성이 있으면 그 음성을 쓴다
-        u.pitch = 0.6; u.rate = 0.95;
-        const male = speechSynthesis.getVoices?.().find(v => v.lang.replace('_','-').startsWith(lang.slice(0,2)) && /male|남성|injoon|minsik|hyunsu|kod/i.test(v.name) && !/female|여성/i.test(v.name));
-        if(male) u.voice = male;
+        const clip = voiceAmenBuf && voiceAudio;
+        if(!voiceRec || (!clip && !window.speechSynthesis)) return;
         voiceSpeaking = true;
         const resume = () => {
             if(!voiceSpeaking) return;
             voiceSpeaking = false;
             if(voiceOn && voiceRec){ try { voiceRecStart(); } catch(err) {} }   // 아직 끝나지 않았으면 onend 가 다시 시작한다
         };
-        u.onend = resume; u.onerror = resume;
-        setTimeout(resume, 3000);                       // onend 가 오지 않는 경우의 안전망
+        setTimeout(resume, 3000);                       // 끝 알림이 오지 않는 경우의 안전망
         try { voiceRec.abort(); } catch(err) {}
+        if(clip){
+            try {
+                const src = voiceAudio.createBufferSource(), g = voiceAudio.createGain();
+                src.buffer = voiceAmenBuf; g.gain.value = voiceVol().amen;
+                src.connect(g); g.connect(voiceAudio.destination);
+                src.onended = resume; src.start();
+                return;
+            } catch(err) {}                             // 재생 실패 → 아래 TTS 로
+        }
+        const lang = voiceLang(sentences[currentIndex]);
+        const u = new SpeechSynthesisUtterance(lang === 'en-US' ? 'Amen' : '아멘'); u.lang = lang; u.volume = voiceVol().amen;
+        // 경건하고 묵직하게 — 음높이를 낮추고 조금 천천히. 폰에 남성 음성이 있으면 그 음성을 쓴다
+        u.pitch = 0.6; u.rate = 0.95;
+        const male = speechSynthesis.getVoices?.().find(v => v.lang.replace('_','-').startsWith(lang.slice(0,2)) && /male|남성|injoon|minsik|hyunsu|kod/i.test(v.name) && !/female|여성/i.test(v.name));
+        if(male) u.voice = male;
+        u.onend = resume; u.onerror = resume;
         if(speechSynthesis.speaking) speechSynthesis.cancel();   // 말하는 중일 때만 — 매번 cancel 하면 폰에서 시작이 늦어진다(추정)
         speechSynthesis.speak(u);
     }
@@ -2563,6 +2574,9 @@ document.addEventListener('DOMContentLoaded', () => {
         navigator.wakeLock?.request('screen').then(l => { voiceWake = l; }).catch(() => {});
         // 띵 소리용 — 버튼을 누른 순간에 만들어야 폰에서 소리가 난다
         try { voiceAudio = voiceAudio || new (window.AudioContext || window.webkitAudioContext)(); voiceAudio.resume?.(); } catch(err) {}
+        // 아멘 녹음 파일을 미리 풀어 둔다 — 넘어갈 때 지연 없이 바로 재생하려고
+        if(voiceAudio && !voiceAmenBuf) fetch('assets/amen.mp3').then(r => r.arrayBuffer())
+            .then(b => voiceAudio.decodeAudioData(b)).then(buf => { voiceAmenBuf = buf; }).catch(() => {});
         try { speechSynthesis.getVoices(); } catch(err) {}   // 음성 목록은 늦게 채워진다 — 미리 불러 둬야 첫 아멘부터 남성 음성을 고를 수 있다
         voiceRec = new VoiceRec();
         // 한 마디씩 듣는다(continuous=false): 말을 멈추면 그 마디가 확정되고 onend 에서 곧바로 다시 듣는다.

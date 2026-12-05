@@ -25,7 +25,7 @@ const env = eval(`(() => { let voiceOn = true;
     let voiceRec = { lang: '', abort(){ log.push('abort'); }, start(){ log.push('start:' + this.lang); } };
     ${src.slice(s, e)}
     return { voiceAmen, voiceCue, voiceLang, speaking: () => voiceSpeaking, stop(){ voiceOn = false; },
-             go(i){ currentIndex = i; }, rec: () => voiceRec, setAudio(a){ voiceAudio = a; } }; })()`);
+             go(i){ currentIndex = i; }, rec: () => voiceRec, setAudio(a){ voiceAudio = a; }, setBuf(b){ voiceAmenBuf = b; } }; })()`);
 
 // ── 언어 판정
 assert.strictEqual(env.voiceLang('태초에 하나님이 천지를 창조하시니라'), 'ko-KR');
@@ -95,6 +95,26 @@ env.go(0); env.voiceAmen(); assert.strictEqual(utter.voice, undefined); utter.on
 speechSynthesis.speaking = true; log.length = 0; env.voiceAmen();
 assert.deepStrictEqual(log, ['abort', 'cancel', 'speak:아멘']); utter.onend();
 speechSynthesis.speaking = false; delete speechSynthesis.getVoices;
+
+// ── 녹음 파일을 불러왔으면 TTS 대신 그 파일을 재생하고, 재생이 끝나면 마이크를 다시 켠다
+{
+    let src = null, gainV = null;
+    env.setAudio({ destination: {},
+        createBufferSource: () => (src = { connect(){}, start(){ log.push('play'); } }),
+        createGain: () => ({ gain: { set value(v){ gainV = v; } }, connect(){} }) });
+    env.setBuf({ duration: 1.15 });
+    log.length = 0; timers.length = 0; env.go(0); env.voiceAmen();
+    assert.deepStrictEqual(log, ['abort', 'play']);          // TTS 로 말하지 않는다
+    assert.strictEqual(gainV, 0.7);                           // 효과음 크기(보통) 반영
+    assert.strictEqual(env.speaking(), true);
+    src.onended();
+    assert.strictEqual(env.speaking(), false);
+    assert.deepStrictEqual(log.filter(x => x.startsWith('start')), ['start:ko-KR']);
+    env.setBuf(null); env.setAudio(null);
+}
+const fsx = require('fs'), px = require('path');
+assert(fsx.existsSync(px.join(__dirname, '..', 'assets', 'amen.mp3')), 'assets/amen.mp3 없음');
+assert(src.includes("fetch('assets/amen.mp3')"), '녹음 파일을 미리 불러오지 않음');
 
 // 말하는 중에 음성필사를 멈추면 다시 켜지 않는다
 log.length = 0; timers.length = 0;
