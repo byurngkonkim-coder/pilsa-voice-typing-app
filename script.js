@@ -2499,6 +2499,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const resume = () => {
             if(!voiceSpeaking) return;
             voiceSpeaking = false;
+            // 새 마디로 듣는다 — 아멘 중에 끝난 마디는 onend 가 표시를 풀지 않았다(풀지 않으면 다음 칸 말을 버려 칸을 눌러야 입력됐다)
+            voiceSessionDone = false; voiceInterim = '';
             if(voiceOn && voiceRec){ try { voiceRecStart(); } catch(err) {} }   // 아직 끝나지 않았으면 onend 가 다시 시작한다
         };
         setTimeout(resume, 3000);                       // 끝 알림이 오지 않는 경우의 안전망

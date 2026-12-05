@@ -19,13 +19,14 @@ global.document = { getElementById: () => null, body: { dataset: {} } };
 const timers = [];
 global.setTimeout = fn => timers.push(fn);
 
-const env = eval(`(() => { let voiceOn = true;
+const env = eval(`(() => { let voiceOn = true, voiceSessionDone = false, voiceInterim = '';
     let sentences = ['태초에 하나님이 천지를 창조하시니라', 'In the beginning, God created the heavens and the earth.'];
     let currentIndex = 0;
     let voiceRec = { lang: '', abort(){ log.push('abort'); }, start(){ log.push('start:' + this.lang); } };
     ${src.slice(s, e)}
     return { voiceAmen, voiceCue, voiceLang, speaking: () => voiceSpeaking, stop(){ voiceOn = false; },
-             go(i){ currentIndex = i; }, rec: () => voiceRec, setAudio(a){ voiceAudio = a; }, setBuf(b){ voiceAmenBuf = b; } }; })()`);
+             go(i){ currentIndex = i; }, rec: () => voiceRec, setAudio(a){ voiceAudio = a; }, setBuf(b){ voiceAmenBuf = b; },
+             setDone(v){ voiceSessionDone = v; }, done: () => voiceSessionDone }; })()`);
 
 // ── 언어 판정
 assert.strictEqual(env.voiceLang('태초에 하나님이 천지를 창조하시니라'), 'ko-KR');
@@ -45,6 +46,12 @@ utter.onend();
 assert.strictEqual(env.speaking(), false);
 timers.forEach(fn => fn());
 assert.deepStrictEqual(log.filter(x => x.startsWith('start')), ['start:ko-KR']);
+
+// 끝까지 읽어 확정된 마디(voiceSessionDone=true) 도중에 아멘이 나와도, 다시 들을 때는 새 마디로 받는다.
+// 표시를 그대로 두면 다음 칸 말의 결과를 모두 버려 칸을 눌러야 입력됐다.
+log.length = 0; timers.length = 0;
+env.setDone(true); env.voiceAmen(); utter.onend();
+assert.strictEqual(env.done(), false, '아멘 뒤 재시작할 때 voiceSessionDone 을 풀어야 한다');
 
 // 영어 칸에서는 "Amen" 을 영어 음성으로 말하고, 영어로 다시 듣는다
 log.length = 0; timers.length = 0;
